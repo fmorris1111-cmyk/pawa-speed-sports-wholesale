@@ -1,0 +1,48 @@
+<div class="container-large-contact">
+          <div class="w-layout-grid contact_component">
+            <div class="div-block-11"><img src="{{ '65a29462d068c3c35007ec1a_CONTACT-55_165a29462d068c3c35007ec1a_CONTACT-55.avif' | asset_url }}" loading="lazy" sizes="(max-width: 479px) 48vw, (max-width: 991px) 49vw, (max-width: 5814px) 50vw, 2907px" srcset="{{ '65a29462d068c3c35007ec1a_CONTACT-55_1-p-500.avif' | asset_url }} 500w, {{ '65a29462d068c3c35007ec1a_CONTACT-55_1-p-800.avif' | asset_url }} 800w, {{ '65a29462d068c3c35007ec1a_CONTACT-55_1-p-1080.avif' | asset_url }} 1080w, {{ '65a29462d068c3c35007ec1a_CONTACT-55_1-p-1600.avif' | asset_url }} 1600w, {{ '65a29462d068c3c35007ec1a_CONTACT-55_1-p-2000.avif' | asset_url }} 2000w, {{ '65a29462d068c3c35007ec1a_CONTACT-55_165a29462d068c3c35007ec1a_CONTACT-55.avif' | asset_url }} 2907w" alt="" class="image-4"></div>
+            <div class="contact_content">
+              <div class="margin-bottom margin-small">
+                <h1 class="heading-style-h2">
+{{ section.settings.text_heading }}
+</h1>
+              </div>
+              <p class="text-size-medium">
+{{ section.settings.text_paragraph }}
+</p>
+            </div>
+            <div class="contact_form-block w-form">
+              <div class="success-message w-form-done">
+                <div class="success-text">Thank you! Your submission has been received!</div>
+              </div>
+              <div class="error-message w-form-fail">
+                <div class="error-text">Oops! Something went wrong while submitting the form.</div>
+              </div>
+            </div>
+          </div>
+        </div> {% schema %} {
+    "tag": "section",
+    "name": "Contact",
+    "class": "section_contact",
+    "settings": [
+        {
+            "id": "text_heading",
+            "type": "text",
+            "label": "Heading",
+            "default": "Contact us"
+        },
+        {
+            "id": "text_paragraph",
+            "type": "text",
+            "label": "Paragraph",
+            "default": "Lorem ipsum dolor sit amet, consectetur adipiscing elit."
+        }
+    ],
+    "presets": [
+        {
+            "name": "Contact",
+            "category": "Liquify",
+            "blocks": []
+        }
+    ]
+} {% endschema %}

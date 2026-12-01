@@ -1,0 +1,40 @@
+<script src="{{ 'li_custom.js' | asset_url }}" type="text/javascript"></script>
+<div li-element="product-variant-container" class="product-item_component" x-data="handleVariant({{ product | json | escape }}, {{ product.options_by_name | json | escape }}, {{ product.selected_or_first_available_variant | json | escape }})" x-init="$nextTick(() => { activateVariants() })" @setbundleitem.window="updateBundleItem($event.detail.product, $event.detail.quantity)">
+                      <div class="product-item_image-link">
+                        <a li-object:href="product.url" href="{{ product.url }}" class="product-item_image-wrapper w-inline-block"><img class="product-item_image" src="{{ product.featured_image | image_url: width: 900 }}" width="900" height="900" alt="{{ product.featured_image.alt }}" li-object:src="product.featured_image | image_url: width: 900" loading="lazy" li-object:alt="product.featured_image.alt" srcset="{{ product.featured_image | image_url: width: 1200 }}"><img class="product-item_image-hover" src="{{ product.metafields.custom.hover_product_image }}" width="900" height="900" alt="{{ product.featured_image.alt }}" li-object:src="product.metafields.custom.hover_product_image" loading="lazy" li-object:alt="product.featured_image.alt" srcset="{{ product.metafields.custom.hover_product_image | image_url: width: 900 }}"></a>
+                        <div class="product-item_tag_list"></div>
+                      </div>
+                      <a li-object:href="product.url" href="{{ product.url }}" class="product-item_text-link w-inline-block">
+                        <div class="product-item_left">
+                          <div li-object="product.title" class="product-name-link">{{ product.title }}</div>
+                        </div>
+                        <div class="product-item_price">
+                          {% if product.compare_at_price > product.price %}    <div li-if="product.compare_at_price > product.price">
+    
+                            <div li-object="product.compare_at_price | money" class="text-size-regular text-style-strikethrough text-style-muted">{{ product.compare_at_price | money }}</div>
+                              </div>
+{% endif %}
+                          <div li-object="product.price | money" class="text-size-regular text-weight-bold">{{ product.price | money }}</div>
+                          <div class="w-embed">{% assign rrp_key = 'rrp_' | append: cart.currency.iso_code | downcase %}
+                            {% assign rrp = product.metafields.custom[rrp_key].value %}
+                            {% if rrp %}
+                            {% assign rrp_minor = rrp | times: 100 | round %}
+                            <div class="trade-rrp"><span class="trade-rrp_label">RRP</span> <span class="trade-rrp_value">{{ rrp_minor | money }}</span></div>
+                            {% endif %}
+                            <style>
+  .trade-rrp { margin-top: 0.25rem; font-size: 0.875rem; display: flex; gap: 0.5rem; }
+  .trade-rrp_label { opacity: 0.6; text-transform: uppercase; letter-spacing: 0.04em; }
+</style>
+                          </div>
+                        </div>
+                      </a>
+                      <div class="w-embed w-script">
+                        <script>
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.product-item_image, .product-item_image-hover').forEach(function(img) {
+    img.setAttribute('sizes', '(max-width: 768px) 50vw, 25vw');
+  });
+});
+</script>
+                      </div>
+                    </div>
