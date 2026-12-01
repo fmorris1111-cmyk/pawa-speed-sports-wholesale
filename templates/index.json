@@ -1,71 +1,27 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
 {
-    "sections": {
-        "hero_video": {
-            "type": "hero_video"
-        },
-        "boy_ticker": {
-            "type": "boy_ticker"
-        },
-        "content_grid": {
-            "type": "content_grid",
-            "blocks": {
-                "images": {
-                    "type": "images",
-                    "name": "images"
-                }
-            },
-            "block_order": [
-                "images"
-            ]
-        },
-        "content_grid_home": {
-            "type": "content_grid_home",
-            "blocks": {
-                "images": {
-                    "type": "images",
-                    "name": "images"
-                }
-            },
-            "block_order": [
-                "images"
-            ]
-        },
-        "featured_products": {
-            "type": "featured_products"
-        },
-        "featured_collections": {
-            "type": "featured_collections",
-            "blocks": {
-                "block": {
-                    "type": "block",
-                    "name": "Block"
-                }
-            },
-            "block_order": [
-                "block"
-            ]
-        },
-        "blog_posts": {
-            "type": "blog_posts"
-        },
-        "blog_speed_sounds": {
-            "type": "blog_speed_sounds"
-        },
-        "custom_liquid": {
-            "type": "custom_liquid"
-        }
-    },
-    "layout": "theme",
-    "wrapper": "main.main-wrapper",
-    "order": [
-        "hero_video",
-        "boy_ticker",
-        "content_grid",
-        "content_grid_home",
-        "featured_products",
-        "featured_collections",
-        "blog_posts",
-        "blog_speed_sounds",
-        "custom_liquid"
-    ]
+  "sections": {
+    "hero_video": {
+      "type": "hero_video",
+      "settings": {
+        "url_video_link_url": "",
+        "text_mobile_video_url": "VideoLink",
+        "text_tablet_video_url": "VideoLink",
+        "text_video_url": "VideoLink"
+      }
+    }
+  },
+  "layout": "theme",
+  "wrapper": "main.main-wrapper",
+  "order": [
+    "hero_video"
+  ]
 }
