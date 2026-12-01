@@ -1,0 +1,49 @@
+{% assign currentArticle = article.title %}
+        <h2 class="heading-style-h2">
+{{ section.settings.text_heading }}
+</h2>
+        <div class="blog_list-wrapper w-dyn-list">
+          <div li-for:inside="article in blog.articles limit: 3" role="list" class="blog_list w-dyn-items">
+        {% for article in blog.articles limit: 3 %}                            
+            
+                            {% if article.title != currentArticle %}    <div li-if="article.title != currentArticle" role="listitem" class="blog_list-item w-dyn-item">
+    
+              <a li-object:href="article.url" href="{{ article.url }}" class="blog_item-grid w-inline-block">
+                <div id="w-node-c45bff24-6242-fee4-5061-f2f14b06a7be-4b06a7bd" class="blog_tags-wrapper"><img src="{{ article.image | image_url: width: 450 }}" loading="lazy" id="w-node-c45bff24-6242-fee4-5061-f2f14b06a7bf-4b06a7bd" li-object:src="article.image | image_url: width: 450" alt="{{ article.image.alt }}" li-object:alt="article.image.alt" class="blog_img"></div>
+                <div class="blog_featured-item-content">
+                  <h3 li-object="article.title" class="heading-style">{{ article.title }}</h3>
+                  <div li-object="article.title" class="blog-card_title">{{ article.title }}</div>
+                  <div li-object="article.published_at | date: '%B %d, %Y'" class="text-size-regular">{{ article.published_at | date: '%B %d, %Y' }}</div>
+                </div>
+              </a>
+                </div>
+{% endif %}
+                            
+          
+                    {% endfor %}    </div>
+          <div class="hide w-dyn-empty"></div>
+        </div> {% schema %} {
+    "tag": "section",
+    "name": "Related Articles",
+    "class": "section_related-articles",
+    "settings": [
+        {
+            "id": "text_heading",
+            "type": "text",
+            "label": "Heading",
+            "default": "Other Articles"
+        }
+    ],
+    "presets": [
+        {
+            "name": "Related Articles",
+            "category": "Liquify",
+            "blocks": []
+        }
+    ],
+    "enabled_on": {
+        "templates": [
+            "article"
+        ]
+    }
+} {% endschema %}

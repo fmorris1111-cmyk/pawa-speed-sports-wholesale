@@ -1,0 +1,152 @@
+<a href="#top" class="link-block-6 w-inline-block">
+          <div class="text-block-9">BACK TO TOP</div>
+        </a>
+        <div class="div-block-5">
+          <div class="div-block-18">
+            <div class="div-block-20">
+              <div class="footer_link-grid">
+                {% for link in linklists[section.settings.footer_menu].links %}    <div li-for="link in linklists[section.settings.footer_menu].links" class="footer_link-column">
+                                    
+                  
+                            <div class="footer_link-header">
+                    <div li-object="link.title" class="footer_link-heading">{{ link.title }}</div><img src="{{ 'down-chevron-svgrepo-com.svg' | asset_url }}" loading="lazy" alt="" class="footer_link-chevron">
+                  </div>
+                            
+                  
+                            {% if link.links.size > 0 %}    <div li-if="link.links.size > 0" class="footer_sublink-list">
+    
+                    <div class="footer_sublink-inner">
+                      {% for child_link in link.links %}    <div li-for="child_link in link.links" class="footer_sublink-wrap">
+                                    
+                        
+                            <a li-object:href="child_link.url" li-object="child_link.title" href="{{ child_link.url }}" class="footer_link">{{ child_link.title }}</a>
+                            
+                      
+                        </div>
+{% endfor %}
+                    </div>
+                      </div>
+{% endif %}
+                            
+                
+                        </div>
+{% endfor %}
+              </div>
+            </div>
+          </div>
+          <div class="footer-container">
+            <div class="footer_sub-footer">
+              <div class="footer_social-links-container">
+                <a href="https://www.instagram.com/pawa.speed.sports/?hl=en" target="_blank" class="footer_social-link w-inline-block"><img src="{{ 'instagram-logo-facebook-2-svgrepo-com.svg' | asset_url }}" loading="lazy" alt="Instagram" class="footer_social-icon"></a>
+                <a href="https://www.youtube.com/channel/UC0Dhp8Jh92ztobR8jdF0EZw" target="_blank" class="footer_social-link w-inline-block"><img src="{{ 'youtube-svgrepo-com-2.svg' | asset_url }}" loading="lazy" alt="Youtube" class="footer_social-icon"></a>
+              </div>
+            </div>
+            <div class="text-block-4">PAWA SPEED SPORTS ℗ · 2026</div>
+          </div>
+        </div>
+        
+        
+        <div class="w-embed w-script">
+          <style>
+@media screen and (max-width: 767px) {
+  .footer_link-header { cursor: pointer; }
+  .footer_link-chevron { transition: transform .25s ease; }
+  .footer_link-column.is-open .footer_link-chevron { transform: rotate(180deg); }
+  .footer_sublink-list { padding: 0; }
+}
+</style>
+          <script>
+(function () {
+  var mq = window.matchMedia('(max-width: 767px)');
+  function lists()   { return document.querySelectorAll('.footer_sublink-list'); }
+  function headers() { return document.querySelectorAll('.footer_link-header'); }
+  function applyMode() {
+    if (typeof gsap === 'undefined') return;
+    if (mq.matches) {
+      [].forEach.call(lists(), function (l) {
+        var col = l.closest('.footer_link-column');
+        if (col) col.classList.remove('is-open');
+        gsap.killTweensOf(l);
+        gsap.set(l, { height: 0, overflow: 'hidden' });
+      });
+      [].forEach.call(headers(), function (h) {
+        h.setAttribute('tabindex', '0');
+        h.setAttribute('role', 'button');
+        h.setAttribute('aria-expanded', 'false');
+      });
+    } else {
+      [].forEach.call(lists(), function (l) {
+        var col = l.closest('.footer_link-column');
+        if (col) col.classList.remove('is-open');
+        gsap.killTweensOf(l);
+        gsap.set(l, { clearProps: 'height,overflow' });
+      });
+      [].forEach.call(headers(), function (h) {
+        h.removeAttribute('tabindex');
+        h.removeAttribute('role');
+        h.removeAttribute('aria-expanded');
+      });
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var header = e.target.closest('.footer_link-header');
+    if (!header || !mq.matches) return;
+    var col  = header.closest('.footer_link-column');
+    var list = col && col.querySelector('.footer_sublink-list');
+    if (!list) return;
+    var open = col.classList.toggle('is-open');
+    header.setAttribute('aria-expanded', open ? 'true' : 'false');
+    gsap.killTweensOf(list);
+    gsap.to(list, { height: open ? 'auto' : 0, duration: 0.3, ease: 'power2.out' });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var header = e.target.closest('.footer_link-header');
+    if (!header || !mq.matches) return;
+    e.preventDefault();
+    header.click();
+  });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyMode);
+  } else {
+    applyMode();
+  }
+  mq.addEventListener('change', applyMode);
+  document.addEventListener('shopify:section:load', applyMode);
+})();
+</script>
+        </div> {% schema %} {
+    "tag": "footer",
+    "name": "Footer",
+    "class": "section_footer",
+    "settings": [
+        {
+            "type": "text",
+            "id": "placeholder_text",
+            "label": "Placeholder Text",
+            "default": "Email address"
+        },
+        {
+            "type": "header",
+            "content": "Navigation"
+        },
+        {
+            "type": "link_list",
+            "id": "footer_menu",
+            "label": "Footer Menu",
+            "default": "footer"
+        }
+    ],
+    "presets": [
+        {
+            "name": "Footer",
+            "category": "Liquify",
+            "blocks": []
+        }
+    ],
+    "enabled_on": {
+        "groups": [
+            "*"
+        ]
+    }
+} {% endschema %}

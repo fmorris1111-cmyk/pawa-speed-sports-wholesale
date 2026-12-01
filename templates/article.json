@@ -1,0 +1,20 @@
+{
+    "sections": {
+        "related_articles": {
+            "type": "related_articles"
+        },
+        "article_hero": {
+            "type": "article_hero"
+        },
+        "article_content": {
+            "type": "article_content"
+        }
+    },
+    "layout": "theme",
+    "wrapper": "main.main-wrapper",
+    "order": [
+        "related_articles",
+        "article_hero",
+        "article_content"
+    ]
+}
