@@ -127,21 +127,29 @@
                       <div data-size-run="true" class="size-run">
                         <div class="size-run_table">
                           <div class="size-run_grid">
-                            <div li-object:data-available="variant.available" li-for="variant in product.variants" class="size-run_cell" data-available="{{ variant.available }}">
-                              <div li-object="variant.title" class="size-run_size text-size-regular text-weight-bold">{{ variant.title }}</div>
-                              <div class="size-run_box"><input class="form_input size-run_qty w-input" maxlength="256" name="size_qty" data-name="size_qty" li-object:data-price="variant.price" min="0" placeholder="0" type="number" id="field" li-object:data-variant-id="variant.id" data-price="{{ variant.price }}" data-variant-id="{{ variant.id }}">
+                            {% for variant in product.variants %}    <div li-for="variant in product.variants" class="size-run_cell">
+                                    
+                              
+                            <div li-object="variant.title" class="size-run_size text-size-regular text-weight-bold">{{ variant.title }}</div>
+                            
+                              
+                            <div class="size-run_box"><input class="form_input size-run_qty w-input" maxlength="256" name="size_qty" data-name="size_qty" li-object:data-price="variant.price" li-object:data-available="variant.available" min="0" placeholder="0" type="number" id="field" li-object:data-variant-id="variant.id" data-price="{{ variant.price }}" data-available="{{ variant.available }}" data-variant-id="{{ variant.id }}">
                                 <div class="size-run_stepper">
                                   <a data-step="1" href="#" class="size-run_step w-inline-block"><img src="{{ '679fcfa0b2a6908facabf998_blockmine-add.svg' | asset_url }}" loading="lazy" alt="" class="quantity-icon"></a>
                                   <a data-step="-1" href="#" class="size-run_step is-minus w-inline-block"><img src="{{ '679fcfb0dade609036261e61_blockmine-substract.svg' | asset_url }}" loading="lazy" alt="" class="quantity-icon"></a>
                                 </div>
                               </div>
-                              <div class="size-run_status">Sold Out</div>
-                            </div>
+                            
+                              
+                            <div class="size-run_status">Sold Out</div>
+                            
+                            
+                        </div>
+{% endfor %}
                           </div>
                           <a data-size-run-add="true" href="#" class="button w-inline-block">
                             <div>Add To ORder</div>
                           </a>
-                          <div data-size-run-message="true" class="size-run_message"></div>
                         </div>
                         <div data-size-run-total="true" class="size-run_total">0 units</div>
                         <div class="w-embed w-script">
@@ -160,7 +168,7 @@
   var inputs = Array.prototype.slice.call(root.querySelectorAll('input[data-variant-id]'));
   var totalEl = root.querySelector('[data-size-run-total]');
   var addBtn = root.querySelector('[data-size-run-add]');
-  var msgEl = root.querySelector('[data-size-run-message]');
+  var msgEl = document.querySelector('[data-size-run-message]');
   var base = (window.Shopify && Shopify.routes && Shopify.routes.root) || '/';
   var currency = (window.Shopify && Shopify.currency && Shopify.currency.active) || 'GBP';
   var locale = document.documentElement.lang || 'en-GB';
@@ -181,7 +189,7 @@
       a.href = base + 'cart';
       a.className = 'text-style-link';
       a.textContent = 'View order';
-      msgEl.appendChild(document.createTextNode(' &middot; '));
+      msgEl.appendChild(document.createTextNode(' - '));
       msgEl.appendChild(a);
     }
   }
@@ -192,7 +200,7 @@
       units += q;
       value += q * (parseInt(input.getAttribute('data-price'), 10) || 0);
     });
-    if (totalEl) totalEl.textContent = plural(units) + (value ? ' &middot; ' + money(value) : '');
+    if (totalEl) totalEl.textContent = plural(units) + (value ? ' - ' + money(value) : '');
     var off = busy || units === 0;
     if (addBtn) {
       addBtn.classList.toggle('is-disabled', off);
@@ -207,11 +215,13 @@
     var cell = input.closest('.size-run_cell');
     input.value = '';
     input.removeAttribute('required');
+    input.removeAttribute('id');
+    input.removeAttribute('name');
     input.setAttribute('placeholder', '0');
     input.setAttribute('inputmode', 'numeric');
-    if (cell && cell.getAttribute('data-available') === 'false') {
+    if (input.getAttribute('data-available') === 'false') {
       input.disabled = true;
-      cell.classList.add('is-sold-out');
+      if (cell) cell.classList.add('is-sold-out');
     }
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || blocked.indexOf(e.key) !== -1) e.preventDefault();
@@ -235,10 +245,10 @@
     e.preventDefault();
     var units = update();
     if (busy || !units) return;
-    var items = inputs
-      .filter(function (i) { return !i.disabled && qtyOf(i) > 0; })
-      .map(function (i) { return { id: parseInt(i.getAttribute('data-variant-id'), 10), quantity: qtyOf(i) }; });
-    busy = true; update(); say('Adding&hellip;');
+    var items = inputs.filter(function (i) { return !i.disabled && qtyOf(i) > 0; }).map(function (i) {
+      return { id: parseInt(i.getAttribute('data-variant-id'), 10), quantity: qtyOf(i) };
+    });
+    busy = true; update(); say('Adding...');
     fetch(base + 'cart/add.js', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -252,9 +262,7 @@
         say('Added ' + plural(units), true);
         window.dispatchEvent(new CustomEvent('cartupdated'));
       })
-      .catch(function (err) {
-        say((err && (err.description || err.message)) || 'Could not add to order. Please try again.');
-      })
+      .catch(function (err) { say((err && (err.description || err.message)) || 'Could not add to order. Please try again.'); })
       .then(function () { busy = false; update(); });
   });
   update();
@@ -262,6 +270,7 @@
 </script>
                         </div>
                       </div>
+                      <div data-size-run-message="true" class="size-run_message"></div>
                     {% endform %}
                     <div class="hide w-form-done">
                       <div>Thank you! Your submission has been received!</div>
