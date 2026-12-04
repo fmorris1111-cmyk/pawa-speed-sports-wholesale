@@ -9,27 +9,16 @@
                           <div li-object="product.title" class="product-name-link">{{ product.title }}</div>
                         </div>
                         <div class="product-item_price">
-                          <div class="w-embed">{% assign rrp_key = 'rrp_' | append: cart.currency.iso_code | downcase %}
-                            {% assign rrp = product.metafields.custom[rrp_key].value %}
-                            <div class="trade-prices">
-                              <div class="trade-prices_row">
-                                <span class="text-size-regular text-weight-bold trade-prices_label">W/S</span>
-                                <span class="text-size-regular text-weight-bold">{{ product.price | money }}</span>
-                              </div>
-                              {% if rrp %}
-                              {% assign rrp_minor = rrp | times: 100 | round %}
-                              <div class="trade-prices_row">
-                                <span class="text-size-regular text-weight-bold trade-prices_label">RRP</span>
-                                <span class="text-size-regular text-weight-bold">{{ rrp_minor | money }}</span>
-                              </div>
-                              {% endif %}
-                            </div>
-                            <style>
-  .trade-prices { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
-  .trade-prices_row { display: flex; gap: 0.5rem; justify-content: flex-end; white-space: nowrap; }
-  .trade-prices_label { opacity: 0.5; }
-</style>
+                          <div class="trade-price_row">
+                            <div class="text-size-regular is-label">W/S</div>
+                            <div li-object="product.price | money" class="text-size-regular">{{ product.price | money }}</div>
                           </div>
+                          {% if product.compare_at_price > product.price %}    <div li-if="product.compare_at_price > product.price" class="trade-price_row">
+    
+                            <div class="text-size-regular is-label">RRP</div>
+                            <div li-object="product.compare_at_price | money" class="text-size-regular">{{ product.compare_at_price | money }}</div>
+                              </div>
+{% endif %}
                         </div>
                       </a>
                       <div class="w-embed w-script">

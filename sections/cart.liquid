@@ -10,91 +10,226 @@
     
               {% form 'cart', cart, class: 'cart_grid-wrapper' %}
 <div class="cart_table outline-solid-1">
-                  <div class="cart_grid is-header w-hidden-tiny">
-                    <div id="w-node-_4ff72092-e0e6-d591-6af1-5b10f594a632-f594a625" class="cart_table-header">
-                      <p class="text-size-regular">
-{{ section.settings.text_product }}
-</p>
-                    </div>
-                    <div class="cart_table-header">
-                      <p class="text-size-regular">
-{{ section.settings.text_quantity }}
-</p>
-                    </div>
-                    <div id="w-node-_4ff72092-e0e6-d591-6af1-5b10f594a638-f594a625" class="cart_table-header">
-                      <p class="text-size-regular">
-{{ section.settings.text_price }}
-</p>
-                    </div>
-                  </div>
-                  {% for item in cart.items %}    <div li-for="item in cart.items" class="cart_grid">
-                                    
-                    
-                            <div id="w-node-_4ff72092-e0e6-d591-6af1-5b10f594a63c-f594a625" class="display-inlineflex">
-                      {% unless item.product.tags contains 'gift-hidden' %}    <div li-unless="item.product.tags contains 'gift-hidden'" class="gift-hide">
+                  <div data-cart-groups="true" class="cart_groups">
+                    {% assign cart_pids = cart.items | map: 'product_id' | uniq %}
+                    <div li-object:data-product-id="pid" li-for="pid in cart_pids" data-cart-group="true" class="cart_group" data-product-id="{{ pid }}">
+                      {% assign g_items = cart.items | where: 'product_id', pid %}
+                      {% assign g_first = g_items.first %}
+                      {% assign g_total = g_items | sum: 'final_line_price' %}
+                      {% assign g_rrp = 0 %}
+                      <div class="cart_group-main">
+                        <div class="cart_group-head">
+                          <a li-object:href="g_first.url" href="{{ g_first.url }}" class="w-inline-block"><img src="{{ g_first.image | image_url: width: 200 }}" loading="lazy" li-object:src="g_first.image | image_url: width: 200" li-object:alt="g_first.product.title" alt="{{ g_first.product.title }}" class="cart_image"></a>
+                          <div class="cart_group-info">
+                            <a li-object:href="g_first.url" li-object="g_first.product.title" href="{{ g_first.url }}" class="product-name-link">{{ g_first.product.title }}</a>
+                            <div class="trade-price_row">
+                              <div class="text-size-regular is-label">W/S</div>
+                              <div li-object="g_first.final_price | money" class="text-size-regular">{{ g_first.final_price | money }}</div>
+                            </div>
+                            {% if g_first.variant.compare_at_price > g_first.final_price %}    <div li-if="g_first.variant.compare_at_price > g_first.final_price" class="trade-price_row">
     
-                        <a href="{{ item.url }}" li-object:href="item.url" class="w-inline-block"><img src="{{ item.image | image_url: width: 200 }}" li-object:src="item.image | image_url: width: 200" alt="" class="cart_image"></a>
+                              <div class="text-size-regular is-label">RRP</div>
+                              <div li-object="g_first.variant.compare_at_price | money" class="text-size-regular">{{ g_first.variant.compare_at_price | money }}</div>
+                                </div>
+{% endif %}
+                            <a data-remove-product="true" href="#" class="text-size-tiny text-style-link">Remove</a>
                           </div>
-{% endunless %}
-                      {% if item.product.tags contains 'gift-hidden' %}    <div li-if="item.product.tags contains 'gift-hidden'" class="gift-show">
-    <img src="{{ item.image | image_url: width: 200 }}" li-object:src="item.image | image_url: width: 200" alt="" class="cart_image">    </div>
-{% endif %}
-                      <div class="cart_info-order">
-                        {% unless item.product.tags contains 'gift-hidden' %}    <div li-unless="item.product.tags contains 'gift-hidden'" class="gift-hide">
-    
-                          <a href="{{ item.url }}" li-object:href="item.url" li-object="item.title" class="product-name-link">{{ item.title }}</a>
+                        </div>
+                        <div class="size-run_grid">
+                          <div li-object:data-available="variant.available" li-for="variant in g_first.product.variants" class="size-run_cell" data-available="{{ variant.available }}">
+                            {% assign s_line = g_items | where: 'variant_id', variant.id | first %}
+                            {% assign s_qty = s_line.quantity | default: 0 %}
+                            {% assign s_rrp = variant.compare_at_price | times: s_qty %}
+                            {% assign g_rrp = g_rrp | plus: s_rrp %}
+                            <div li-object="variant.title" class="size-run_size text-size-regular text-weight-bold">{{ variant.title }}</div>
+                            <div class="size-run_box"><input class="form_input size-run_qty w-input" maxlength="256" name="updates[{{ variant.id }}]" data-name="updates" li-object:data-price="variant.price" min="0" placeholder="Example Text" li-object:data-rrp="variant.compare_at_price" type="number" id="field" li-object:data-variant-id="variant.id" value="{{ s_qty }}" data-price="{{ variant.price }}" data-rrp="{{ variant.compare_at_price }}" data-variant-id="{{ variant.id }}">
+                              <div class="size-run_stepper">
+                                <a data-step="1" href="#" class="size-run_step w-inline-block"><img src="{{ '679fcfa0b2a6908facabf998_blockmine-add.svg' | asset_url }}" loading="lazy" alt="Add one" class="quantity-icon"></a>
+                                <a data-step="-1" href="#" class="size-run_step is-minus w-inline-block"><img src="{{ '679fcfb0dade609036261e61_blockmine-substract.svg' | asset_url }}" loading="lazy" alt="Remove one" class="quantity-icon"></a>
+                              </div>
                             </div>
-{% endunless %}
-                        {% if item.product.tags contains 'gift-hidden' %}    <div li-if="item.product.tags contains 'gift-hidden'" class="gift-show">
-    
-                          <div li-object="item.title" class="product-name-link">{{ item.title }}</div>
-                            </div>
-{% endif %}
-                        <div class="hide">
-                          <p item="price" class="cart_price">$13</p>
-                          <p item="original-price" class="cart_price away">$18</p>
+                            <div class="size-run_status">Sold out</div>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                            
-                    
-                            <div id="w-node-_4ff72092-e0e6-d591-6af1-5b10f594a647-f594a625" class="cart_table-item anzahl">
-                      {% if item.properties._gift == blank %}    <div li-if="item.properties._gift == blank" class="gift-hide">
-    
-                        <div class="cart_quantity-wrapper">
-                          <div class="div-block-8">
-                            <a data-cart-qty="-1" href="#" class="quantity-selector_mobile-_subtract w-inline-block"><img src="{{ '679fcfb0dade609036261e61_blockmine-substract.svg' | asset_url }}" loading="lazy" alt="" class="quantity-icon"></a><input min="1" type="number" name="updates[]" class="input_cart-quantity" value="{{ item.quantity }}">
-                            <a data-cart-qty="1" href="#" class="quantity-selector_mobile w-inline-block"><img src="{{ '679fcfa0b2a6908facabf998_blockmine-add.svg' | asset_url }}" loading="lazy" alt="" class="quantity-icon"></a>
-                          </div>
+                      <div class="cart_group-totals">
+                        <div data-group-units="true" class="text-size-regular text-weight-bold">0 units</div>
+                        <div class="trade-price_row">
+                          <div class="text-size-regular is-label">W/S</div>
+                          <div data-group-total="true" li-object="g_total | money" class="text-size-regular text-weight-bold">{{ g_total | money }}</div>
                         </div>
-                        <a href="{{ item.url_to_remove }}" li-object:href="item.url_to_remove" class="text-size-tiny text-style-link text-align-center w-inline-block">
-                          <div>
-{{ section.settings.text_remove }}
-</div>
-                        </a>
-                          </div>
-{% endif %}
-                      {% if item.properties._gift != blank %}    <div li-if="item.properties._gift != blank" class="gift-hide">
+                        {% if g_rrp > 0 %}    <div li-if="g_rrp > 0" class="trade-price_row">
     
-                        <div>FREE GIFT</div>
-                        <div class="w-embed"><input type="hidden" name="updates[]" value="1"></div>
-                          </div>
+                          <div class="text-size-regular is-label">RRP</div>
+                          <div data-group-rrp="true" li-object="g_rrp | money" class="text-size-regular">{{ g_rrp | money }}</div>
+                            </div>
 {% endif %}
+                      </div>
                     </div>
-                            
-                    
-                            <div id="w-node-_4ff72092-e0e6-d591-6af1-5b10f594a64f-f594a625" class="cart_price-info">
-                      <div li-object="item.final_line_price | money" class="text-size-regular">{{ item.final_line_price | money }}</div>
-                      {% if item.original_line_price > item.final_line_price %}    <div li-if="item.original_line_price > item.final_line_price">
-    
-                        <div li-object="item.original_line_price | money" class="text-size-regular text-style-strikethrough">{{ item.original_line_price | money }}</div>
-                          </div>
-{% endif %}
+                    <div data-cart-message="true" class="cart_message"></div>
+                    <div class="w-embed w-script">
+                      <style>
+.size-run_qty::-webkit-outer-spin-button,
+.size-run_qty::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.size-run_qty { -moz-appearance: textfield; }
+.size-run_qty:focus { outline: none; }
+.size-run_cell.is-sold-out .size-run_step { pointer-events: none; }
+.cart-is-saving .cart_group-totals,
+.cart-is-saving [data-cart-subtotal] { opacity: .4; transition: opacity .15s; }
+</style>
+                      <script>
+(function () {
+  var root = document.querySelector('[data-cart-groups]');
+  if (!root) return;
+  var form = root.closest('form');
+  var msgEl = document.querySelector('[data-cart-message]');
+  var base = (window.Shopify && Shopify.routes && Shopify.routes.root) || '/';
+  var currency = (window.Shopify && Shopify.currency && Shopify.currency.active) || 'GBP';
+  var locale = document.documentElement.lang || 'en-GB';
+  var blocked = ['-', '+', 'e', 'E', '.', ','];
+  var inputs = Array.prototype.slice.call(root.querySelectorAll('input[data-variant-id]'));
+  var timer = null, saving = false, again = false;
+  function qtyOf(i) { return Math.max(0, parseInt(i.value, 10) || 0); }
+  function savedOf(i) { return parseInt(i.getAttribute('data-saved'), 10) || 0; }
+  function show(i, n) { i.value = n > 0 ? String(n) : ''; }
+  function plural(n) { return n + (n === 1 ? ' unit' : ' units'); }
+  function money(cents) {
+    try { return new Intl.NumberFormat(locale, { style: 'currency', currency: currency }).format(cents / 100); }
+    catch (e) { return (cents / 100).toFixed(2) + ' ' + currency; }
+  }
+  function setText(scope, sel, text) { var el = scope.querySelector(sel); if (el) el.textContent = text; }
+  function say(text) { if (msgEl) msgEl.textContent = text || ''; }
+  function recalc(withWs) {
+    root.querySelectorAll('[data-cart-group]').forEach(function (g) {
+      var units = 0, ws = 0, rrp = 0;
+      g.querySelectorAll('input[data-variant-id]').forEach(function (i) {
+        var q = qtyOf(i);
+        units += q;
+        ws += q * (parseInt(i.getAttribute('data-price'), 10) || 0);
+        rrp += q * (parseInt(i.getAttribute('data-rrp'), 10) || 0);
+      });
+      setText(g, '[data-group-units]', plural(units));
+      setText(g, '[data-group-rrp]', money(rrp));
+      if (withWs) setText(g, '[data-group-total]', money(ws));
+    });
+  }
+  function sync(cart) {
+    if (!cart.item_count) { window.location.reload(); return; }
+    if (cart.currency) currency = cart.currency;
+    var byVariant = {}, pTotal = {}, pUnits = {};
+    cart.items.forEach(function (it) {
+      byVariant[it.variant_id] = (byVariant[it.variant_id] || 0) + it.quantity;
+      pTotal[it.product_id] = (pTotal[it.product_id] || 0) + it.final_line_price;
+      pUnits[it.product_id] = (pUnits[it.product_id] || 0) + it.quantity;
+    });
+    inputs.forEach(function (i) {
+      var q = byVariant[i.getAttribute('data-variant-id')] || 0;
+      i.setAttribute('data-saved', q);
+      if (document.activeElement !== i) show(i, q);
+    });
+    root.querySelectorAll('[data-cart-group]').forEach(function (g) {
+      var pid = g.getAttribute('data-product-id');
+      if (!pUnits[pid]) { g.parentNode.removeChild(g); return; }
+      setText(g, '[data-group-total]', money(pTotal[pid]));
+    });
+    inputs = inputs.filter(function (i) { return root.contains(i); });
+    recalc(false);
+    document.querySelectorAll('[data-cart-count]').forEach(function (el) { el.textContent = cart.item_count; });
+    document.querySelectorAll('[data-cart-subtotal]').forEach(function (el) { el.textContent = money(cart.total_price); });
+  }
+  function refresh() {
+    return fetch(base + 'cart.js', { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.json(); }).then(sync);
+  }
+  function send() {
+    clearTimeout(timer);
+    if (saving) { again = true; return; }
+    var updates = {}, changed = false;
+    inputs.forEach(function (i) {
+      if (i.disabled) return;
+      var q = qtyOf(i);
+      if (q !== savedOf(i)) { updates[i.getAttribute('data-variant-id')] = q; changed = true; }
+    });
+    if (!changed) return;
+    saving = true;
+    document.body.classList.add('cart-is-saving');
+    say('');
+    fetch(base + 'cart/update.js', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ updates: updates })
+    })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw d; return d; }); })
+      .then(sync)
+      .catch(function (err) {
+        say((err && (err.description || err.message)) || 'Could not update your order. Please try again.');
+        return refresh();
+      })
+      .then(function () {
+        saving = false;
+        document.body.classList.remove('cart-is-saving');
+        if (again) { again = false; send(); }
+      });
+  }
+  function queue() { clearTimeout(timer); timer = setTimeout(send, 600); }
+  function step(i, d) { show(i, qtyOf(i) + d); recalc(true); queue(); }
+  root.querySelectorAll('.size-run_size').forEach(function (el) {
+    if (el.textContent.trim() === 'Default Title') el.textContent = 'One size';
+  });
+  inputs.forEach(function (i) {
+    var cell = i.closest('.size-run_cell');
+    var q = Math.max(0, parseInt(i.value, 10) || 0);
+    i.setAttribute('data-saved', q);
+    i.setAttribute('placeholder', '0');
+    i.setAttribute('inputmode', 'numeric');
+    i.removeAttribute('required');
+    show(i, q);
+    if (cell && cell.getAttribute('data-available') !== 'true' && q === 0) {
+      i.disabled = true;
+      cell.classList.add('is-sold-out');
+    }
+    i.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); i.blur(); }
+      if (blocked.indexOf(e.key) !== -1) e.preventDefault();
+      if (e.key === 'ArrowUp') { e.preventDefault(); step(i, 1); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); step(i, -1); }
+    });
+    i.addEventListener('input', function () { recalc(true); });
+    i.addEventListener('change', function () { show(i, qtyOf(i)); recalc(true); queue(); });
+    i.addEventListener('wheel', function () { i.blur(); }, { passive: true });
+  });
+  root.addEventListener('click', function (e) {
+    var s = e.target.closest('[data-step]');
+    if (s) {
+      e.preventDefault();
+      var cell = s.closest('.size-run_cell');
+      var i = cell && cell.querySelector('input[data-variant-id]');
+      if (i && !i.disabled) step(i, parseInt(s.getAttribute('data-step'), 10) || 0);
+      return;
+    }
+    var rm = e.target.closest('[data-remove-product]');
+    if (rm) {
+      e.preventDefault();
+      var g = rm.closest('[data-cart-group]');
+      if (!g) return;
+      g.querySelectorAll('input[data-variant-id]').forEach(function (i) { if (!i.disabled) show(i, 0); });
+      recalc(true);
+      send();
+    }
+  });
+  if (form) form.addEventListener('submit', function () {
+    inputs.forEach(function (i) {
+      if (i.disabled) return;
+      var q = qtyOf(i);
+      if (q === savedOf(i)) i.disabled = true; else i.value = String(q);
+    });
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) window.location.reload(); });
+  recalc(false);
+})();
+</script>
                     </div>
-                            
-                  
-                        </div>
-{% endfor %}
+                  </div>
                 </div>
                 <div id="w-node-_4ff72092-e0e6-d591-6af1-5b10f594a655-f594a625" class="cart_wrapper-right">
                   <div id="w-node-_4ff72092-e0e6-d591-6af1-5b10f594a656-f594a625" class="cart_table outline-solid-1">
@@ -108,16 +243,15 @@
                     <div class="cart_content">
                       <div class="cart_wrapper">
                         <div class="cart_details-wrapper">
+                          <div class="text-size-regular">UNITS</div>
+                          <div data-cart-count="true" li-object="cart.item_count">{{ cart.item_count }}</div>
+                        </div>
+                        <div class="cart_details-wrapper">
                           <div class="text-size-regular">
 {{ section.settings.text_sum_inkl_vat }}
 </div>
                           <div class="cart_details-price">
-                            {% if cart.total_discounts > 0 %}    <div li-if="cart.total_discounts > 0">
-    
-                              <div li-object="cart.original_total_price | money" class="text-style-strikethrough">{{ cart.original_total_price | money }}</div>
-                                </div>
-{% endif %}
-                            <div li-object="cart.total_price | money">{{ cart.total_price | money }}</div>
+                            <div data-cart-subtotal="true" li-object="cart.total_price | money">{{ cart.total_price | money }}</div>
                           </div>
                         </div>
                         {% if cart.total_discounts > 0 %}    <div li-if="cart.total_discounts > 0" class="cart_details-wrapper">
@@ -129,7 +263,7 @@
                             </div>
 {% endif %}
                       </div>
-                      <div class="cart_action"><input type="submit" data-wait="Please wait..." class="button w-button" value="Checkout" name="checkout"><input type="submit" data-wait="Please wait..." class="button is-outline w-button" value="Update cart"></div>
+                      <div class="cart_action"><input type="submit" data-wait="Please wait..." class="button w-button" value="Checkout" name="checkout"></div>
                     </div>
                   </div>
                   <div class="cart_table outline-solid-1">
@@ -151,7 +285,7 @@
                           <input id="CartDeliveryDate" class="form_input w-input" type="date" name="attributes[Requested delivery date]" value="{{ cart.attributes['Requested delivery date'] | escape }}">
                         </div>
                       </div>
-                      <div class="form_field-wrapper"><textarea class="form_input is-text-area w-input" maxlength="5000" name="note" data-name="field" placeholder="Comment" id="CartNote"></textarea></div>
+                      <div class="form_field-wrapper"><textarea class="form_input is-text-area w-input" maxlength="5000" name="note" data-name="field" li-object="cart.note | escape" placeholder="Order notes" id="CartNote">{{ cart.note | escape }}</textarea></div>
                     </div>
                   </div>
                 </div>
@@ -183,30 +317,6 @@
             "type": "text",
             "label": "Heading",
             "default": "Cart"
-        },
-        {
-            "id": "text_product",
-            "type": "text",
-            "label": "Product",
-            "default": "Product"
-        },
-        {
-            "id": "text_quantity",
-            "type": "text",
-            "label": "Quantity",
-            "default": "Quantity"
-        },
-        {
-            "id": "text_price",
-            "type": "text",
-            "label": "Price",
-            "default": "Price"
-        },
-        {
-            "id": "text_remove",
-            "type": "text",
-            "label": "Remove",
-            "default": "Remove"
         },
         {
             "id": "text_summary",

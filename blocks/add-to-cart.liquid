@@ -124,87 +124,142 @@
 </script>
                         </div>
                       </div>
-                      <div class="w-embed w-script">
-                        <div class="size-run" data-size-run="">
+                      <div data-size-run="true" class="size-run">
+                        <div class="size-run_table">
                           <div class="size-run_grid">
-                            {% for variant in product.variants %}
-                            <label class="size-run_cell" data-available="{{ variant.available }}">
-                              <span class="size-run_size text-size-regular text-weight-bold">{{ variant.title }}</span>
-                              <input class="size-run_qty form_input w-input" type="number" min="0" step="1" value="0" inputmode="numeric" data-variant-id="{{ variant.id }}" aria-label="Quantity {{ variant.title }}">
-                              <span class="size-run_status text-size-small">Sold out</span>
-                            </label>
-                            {% endfor %}
+                            <div li-object:data-available="variant.available" li-for="variant in product.variants" class="size-run_cell is-sold-out" data-available="{{ variant.available }}">
+                              <div li-object="variant.title" class="size-run_size text-size-regular text-weight-bold">{{ variant.title }}</div>
+                              <div class="size-run_box"><input class="form_input size-run_qty w-input" maxlength="256" name="size_qty" data-name="size_qty" li-object:data-price="variant.price" min="0" placeholder="0" type="number" id="size_qty" li-object:data-variant-id="variant.id" required="" data-price="{{ variant.price }}" data-variant-id="{{ variant.id }}">
+                                <div class="size-run_stepper">
+                                  <a data-step="1" href="#" class="size-run_step w-inline-block"><img src="{{ '679fcfa0b2a6908facabf998_blockmine-add.svg' | asset_url }}" loading="lazy" alt="" class="quantity-icon"></a>
+                                  <a data-step="-1" href="#" class="size-run_step is-minus w-inline-block"><img src="{{ '679fcfb0dade609036261e61_blockmine-substract.svg' | asset_url }}" loading="lazy" alt="" class="quantity-icon"></a>
+                                </div>
+                              </div>
+                              <div class="size-run_status">Sold Out</div>
+                            </div>
                           </div>
-                          <div class="size-run_footer">
-                            <span class="size-run_total text-size-regular text-weight-bold" data-size-run-total="">0 units</span>
-                            <button type="button" class="button w-button" data-size-run-add="">Add to order</button>
-                          </div>
-                          <div class="size-run_message text-size-regular" data-size-run-message=""></div>
+                          <a data-size-run-add="true" href="#" class="button w-inline-block">
+                            <div>Add To ORder</div>
+                          </a>
+                          <div data-size-run-message="true" class="size-run_message"></div>
                         </div>
-                        <style>
-  .size-run { display: grid; gap: 1rem; margin-top: 1rem; }
-  .size-run_grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: 0.5rem; }
-  .size-run_cell { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; margin: 0; font-weight: inherit; }
-  .size-run_qty { width: 100%; text-align: center; margin: 0; -moz-appearance: textfield; }
-  .size-run_qty::-webkit-outer-spin-button, .size-run_qty::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-  .size-run_status { display: none; opacity: 0.6; }
-  .size-run_cell.is-sold-out .size-run_status { display: block; }
-  .size-run_cell.is-sold-out .size-run_qty { opacity: 0.4; }
-  .size-run_footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-  .size-run_footer .button { flex: 1; }
-  .size-run_footer .button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .size-run_message:empty { display: none; }
+                        <div data-size-run-total="true" class="size-run_total">0 units</div>
+                        <div class="w-embed w-script">
+                          <style>
+.size-run_qty::-webkit-outer-spin-button,
+.size-run_qty::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.size-run_qty { -moz-appearance: textfield; }
+.size-run_qty:focus { outline: none; }
+.size-run_cell.is-sold-out .size-run_step { pointer-events: none; }
 </style>
-                        <script>
+                          <script>
+<script>
 (function () {
-  document.querySelectorAll('[data-size-run]').forEach(function (root) {
-    if (root.dataset.bound) return;
-    root.dataset.bound = '1';
-    var inputs = root.querySelectorAll('[data-variant-id]');
-    var totalEl = root.querySelector('[data-size-run-total]');
-    var addBtn = root.querySelector('[data-size-run-add]');
-    var msgEl = root.querySelector('[data-size-run-message]');
-    function qty(i) { return Math.max(0, parseInt(i.value, 10) || 0); }
-    function update() {
-      var total = 0;
-      inputs.forEach(function (i) { total += qty(i); });
-      totalEl.textContent = total + (total === 1 ? ' unit' : ' units');
-      addBtn.disabled = total === 0;
+  var root = document.querySelector('[data-size-run]');
+  if (!root) return;
+  var inputs = Array.prototype.slice.call(root.querySelectorAll('input[data-variant-id]'));
+  var totalEl = root.querySelector('[data-size-run-total]');
+  var addBtn = root.querySelector('[data-size-run-add]');
+  var msgEl = root.querySelector('[data-size-run-message]');
+  var base = (window.Shopify && Shopify.routes && Shopify.routes.root) || '/';
+  var currency = (window.Shopify && Shopify.currency && Shopify.currency.active) || 'GBP';
+  var locale = document.documentElement.lang || 'en-GB';
+  var blocked = ['-', '+', 'e', 'E', '.', ','];
+  var busy = false;
+  function qtyOf(input) { return Math.max(0, parseInt(input.value, 10) || 0); }
+  function setQty(input, n) { input.value = n > 0 ? String(n) : ''; update(); }
+  function plural(n) { return n + (n === 1 ? ' unit' : ' units'); }
+  function money(cents) {
+    try { return new Intl.NumberFormat(locale, { style: 'currency', currency: currency }).format(cents / 100); }
+    catch (e) { return (cents / 100).toFixed(2) + ' ' + currency; }
+  }
+  function say(text, withLink) {
+    if (!msgEl) return;
+    msgEl.textContent = text;
+    if (withLink) {
+      var a = document.createElement('a');
+      a.href = base + 'cart';
+      a.className = 'text-style-link';
+      a.textContent = 'View order';
+      msgEl.appendChild(document.createTextNode(' &middot; '));
+      msgEl.appendChild(a);
     }
-    inputs.forEach(function (i) {
-      var cell = i.closest('.size-run_cell');
-      if (cell.dataset.available !== 'true') { i.disabled = true; cell.classList.add('is-sold-out'); }
-      i.addEventListener('input', update);
-      i.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+  }
+  function update() {
+    var units = 0, value = 0;
+    inputs.forEach(function (input) {
+      var q = qtyOf(input);
+      units += q;
+      value += q * (parseInt(input.getAttribute('data-price'), 10) || 0);
     });
-    addBtn.addEventListener('click', function () {
-      var items = [];
-      inputs.forEach(function (i) { var q = qty(i); if (q) items.push({ id: Number(i.dataset.variantId), quantity: q }); });
-      if (!items.length) return;
-      addBtn.disabled = true;
-      msgEl.textContent = 'Adding to your order&hellip;';
-      fetch(window.Shopify.routes.root + 'cart/add.js', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ items: items })
-      })
-        .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw d; return d; }); })
-        .then(function () {
-          inputs.forEach(function (i) { if (!i.disabled) i.value = 0; });
-          update();
-          msgEl.textContent = 'Added to your order.';
-          window.dispatchEvent(new CustomEvent('cartupdated'));
-          window.dispatchEvent(new CustomEvent('toggleminicart'));
-        })
-        .catch(function (err) {
-          msgEl.textContent = (err && (err.description || err.message)) || 'Could not add to your order. Please try again.';
-          addBtn.disabled = false;
-        });
-    });
-    update();
+    if (totalEl) totalEl.textContent = plural(units) + (value ? ' &middot; ' + money(value) : '');
+    var off = busy || units === 0;
+    if (addBtn) {
+      addBtn.classList.toggle('is-disabled', off);
+      addBtn.setAttribute('aria-disabled', off ? 'true' : 'false');
+    }
+    return units;
+  }
+  root.querySelectorAll('.size-run_size').forEach(function (el) {
+    if (el.textContent.trim() === 'Default Title') el.textContent = 'One size';
   });
+  inputs.forEach(function (input) {
+    var cell = input.closest('.size-run_cell');
+    input.value = '';
+    input.setAttribute('placeholder', '0');
+    input.setAttribute('inputmode', 'numeric');
+    if (cell && cell.getAttribute('data-available') !== 'true') {
+      input.disabled = true;
+      cell.classList.add('is-sold-out');
+    }
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || blocked.indexOf(e.key) !== -1) e.preventDefault();
+      if (e.key === 'ArrowUp') { e.preventDefault(); setQty(input, qtyOf(input) + 1); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); setQty(input, qtyOf(input) - 1); }
+    });
+    input.addEventListener('input', update);
+    input.addEventListener('blur', function () { setQty(input, qtyOf(input)); });
+    input.addEventListener('wheel', function () { input.blur(); }, { passive: true });
+  });
+  root.addEventListener('click', function (e) {
+    var step = e.target.closest('[data-step]');
+    if (!step) return;
+    e.preventDefault();
+    var box = step.closest('.size-run_cell');
+    var input = box && box.querySelector('input[data-variant-id]');
+    if (!input || input.disabled || busy) return;
+    setQty(input, qtyOf(input) + (parseInt(step.getAttribute('data-step'), 10) || 0));
+  });
+  if (addBtn) addBtn.addEventListener('click', function (e) {
+    e.preventDefault();
+    var units = update();
+    if (busy || !units) return;
+    var items = inputs
+      .filter(function (i) { return !i.disabled && qtyOf(i) > 0; })
+      .map(function (i) { return { id: parseInt(i.getAttribute('data-variant-id'), 10), quantity: qtyOf(i) }; });
+    busy = true; update(); say('Adding&hellip;');
+    fetch(base + 'cart/add.js', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ items: items })
+    })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw d; return d; }); })
+      .then(function () { return fetch(base + 'cart.js', { headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json(); }); })
+      .then(function (cart) {
+        document.querySelectorAll('[data-cart-count]').forEach(function (el) { el.textContent = cart.item_count; });
+        inputs.forEach(function (i) { if (!i.disabled) i.value = ''; });
+        say('Added ' + plural(units), true);
+        window.dispatchEvent(new CustomEvent('cartupdated'));
+      })
+      .catch(function (err) {
+        say((err && (err.description || err.message)) || 'Could not add to order. Please try again.');
+      })
+      .then(function () { busy = false; update(); });
+  });
+  update();
 })();
 </script>
+                        </div>
                       </div>
                     {% endform %}
                     <div class="hide w-form-done">
