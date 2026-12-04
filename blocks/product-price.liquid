@@ -18,6 +18,14 @@
                     </div>
                   </div>
                     
+                  
+                    {% if product.metafields.custom.expected_ship_date != blank %}    <div li-if="product.metafields.custom.expected_ship_date != blank" class="trade-price_row">
+    
+                    <div class="text-size-regular is-label">Expected ship date</div>
+                    <div li-object="product.metafields.custom.expected_ship_date | date: '%-d %b %Y'" class="text-size-regular">{{ product.metafields.custom.expected_ship_date | date: '%-d %b %Y' }}</div>
+                      </div>
+{% endif %}
+                    
                 
                 </div> {% schema %} {
     "name": "Product Price",
