@@ -3,19 +3,7 @@
                   
                     <div class="product-header_form-block w-form">
                     {% form 'product', product, class: 'product-header_default-state' %}
-{% if product.has_only_default_variant != true %}    <div li-if="product.has_only_default_variant != true" class="product-header_option-list">
-    
-                        <template x-for="(option, optionKey) in product.options" :key="optionKey">
-    <div li-element="product-options-loop" class="product-header_option" data-ProductVariantsLoop="true">
-                          <div li-element="product-options-name" class="text-block-6" x-text="option">Variant</div>
-                          <div class="product-header_radio-list"><template x-for="(variantName, variantKey) in options_by_name[option].option.values" :key="variantName">
-    <label li-element="product-option-loop" class="product-header_radio w-radio">
-                              <div class="w-form-formradioinput w-form-formradioinput--inputType-custom product-header_radio-button w-radio-input"></div><input type="radio" li-element="product-option-input" style="opacity:0;position:absolute;z-index:-1" x-on:click="setVariant" :name="option" :data-name="option" :value="variantName" :id="variantName.toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, '-').replace(/[^\w-]+/g, '').replace(/--+/g, '-')" :checked="selected_or_first_available_variant?.options.includes(variantName)" data-selectorType="radio" :class="firstOptionHasAvailableChildren[variantName] ? '' : 'data-disabled'"><span li-element="product-option-name" class="text-size-regular text-weight-semibold w-form-label" for="radio-6" x-text="variantName" :for="variantName">XS</span>
-                            </label></template></div>
-                        </div></template>
-                          </div>
-{% endif %}
-                      <div>
+<div>
                         <div class="w-embed w-script"><!--   &#9472;&#9472; Size Guide Lightbox (no zoom) &mdash; pulls image from product metafield &#9472;&#9472;   -->
                           {% if product.metafields.custom.size_chart != blank %}
                           <div class="size-guide_wrapper">
@@ -136,41 +124,87 @@
 </script>
                         </div>
                       </div>
-                      <div class="product-header_add-to-cart-wrapper" data-gift-hidden="{% if product.tags contains 'gift-hidden' %}true{% endif %}">
-                        <div class="pdp-stock">
-                          {% for variant in product.variants %}    <div li-for="variant in product.variants">
-                                    
-                            
-                            <div li-object:data-track="variant.inventory_management" li-object:data-vid="variant.id" li-object:data-qty="variant.inventory_quantity" li-object:data-policy="variant.inventory_policy" class="pdp-stock-item" data-track="{{ variant.inventory_management }}" data-vid="{{ variant.id }}" data-qty="{{ variant.inventory_quantity }}" data-policy="{{ variant.inventory_policy }}"></div>
-                            
-                          
-                        </div>
-{% endfor %}
-                        </div>
-                        <template x-if="selected_or_first_available_variant.available">
-            <div li-js-if="selected_or_first_available_variant.available" class="product-header_buy-wrappper">
-        
-                          <div x-bind:data-max="window.pdpMax(selected_or_first_available_variant.id)" x-effect="quantity = Math.max(1, Math.min(quantity, window.pdpMax(selected_or_first_available_variant.id)))" class="div-block-8">
-                            <a x-bind:class="quantity <= 1 ? 'is-off' : ''" x-on:click="quantity = Math.max(1, quantity - 1)" href="#" class="quantity-selector_mobile-_subtract w-inline-block"><img src="{{ '679fcfb0dade609036261e61_blockmine-substract.svg' | asset_url }}" loading="lazy" alt="" class="quantity-icon"></a><input li-element="add-to-cart-quantity" x-on:change="quantity = Math.min(window.pdpMax(selected_or_first_available_variant.id), isNaN(parseInt(quantity)) ? 1 : Math.max(1, parseInt(quantity)))" x-effect="selected_or_first_available_variant.id, quantity = 1" class="input_cart-quantity" value="1" x-model="quantity">
-                            <a x-bind:class="quantity >= window.pdpMax(selected_or_first_available_variant.id) ? 'is-off' : ''" x-on:click="quantity = Math.min(window.pdpMax(selected_or_first_available_variant.id), quantity + 1)" href="#" class="quantity-selector_mobile w-inline-block"><img src="{{ '679fcfa0b2a6908facabf998_blockmine-add.svg' | asset_url }}" loading="lazy" alt="" class="quantity-icon"></a>
+                      <div class="w-embed w-script">
+                        <div class="size-run" data-size-run="">
+                          <div class="size-run_grid">
+                            {% for variant in product.variants %}
+                            <label class="size-run_cell" data-available="{{ variant.available }}">
+                              <span class="size-run_size text-size-regular text-weight-bold">{{ variant.title }}</span>
+                              <input class="size-run_qty form_input w-input" type="number" min="0" step="1" value="0" inputmode="numeric" data-variant-id="{{ variant.id }}" aria-label="Quantity {{ variant.title }}">
+                              <span class="size-run_status text-size-small">Sold out</span>
+                            </label>
+                            {% endfor %}
                           </div>
-                          <div class="div-block-9">
-                            <template x-if="selected_or_first_available_variant.available">
-            <div li-js-if="selected_or_first_available_variant.available" class="atc-div-button">
-        
-                              <a x-on:click="$nextTick(() => { document.querySelector('[data-minicart-trigger]').click() })" li-element="add-to-cart" href="#" class="atc_button w-button" @click="addToCart($event, true)" :disabled="!addToCartButton">Add To Cart</a>
-                                    </div>
-    </template>
+                          <div class="size-run_footer">
+                            <span class="size-run_total text-size-regular text-weight-bold" data-size-run-total="">0 units</span>
+                            <button type="button" class="button w-button" data-size-run-add="">Add to order</button>
                           </div>
-                                </div>
-    </template>
-                        <template x-if="!selected_or_first_available_variant.available">
-            <div li-js-if="!selected_or_first_available_variant.available" class="product-header_out-of-stock">
-        
-                          <a href="#" class="button is-secondary max-width-full pointer-events-off w-button">Not in Stock</a>
-                                </div>
-    </template>
-                        <div class="qty-note">MAX QUANTITY</div>
+                          <div class="size-run_message text-size-regular" data-size-run-message=""></div>
+                        </div>
+                        <style>
+  .size-run { display: grid; gap: 1rem; margin-top: 1rem; }
+  .size-run_grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: 0.5rem; }
+  .size-run_cell { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; margin: 0; font-weight: inherit; }
+  .size-run_qty { width: 100%; text-align: center; margin: 0; -moz-appearance: textfield; }
+  .size-run_qty::-webkit-outer-spin-button, .size-run_qty::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .size-run_status { display: none; opacity: 0.6; }
+  .size-run_cell.is-sold-out .size-run_status { display: block; }
+  .size-run_cell.is-sold-out .size-run_qty { opacity: 0.4; }
+  .size-run_footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .size-run_footer .button { flex: 1; }
+  .size-run_footer .button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .size-run_message:empty { display: none; }
+</style>
+                        <script>
+(function () {
+  document.querySelectorAll('[data-size-run]').forEach(function (root) {
+    if (root.dataset.bound) return;
+    root.dataset.bound = '1';
+    var inputs = root.querySelectorAll('[data-variant-id]');
+    var totalEl = root.querySelector('[data-size-run-total]');
+    var addBtn = root.querySelector('[data-size-run-add]');
+    var msgEl = root.querySelector('[data-size-run-message]');
+    function qty(i) { return Math.max(0, parseInt(i.value, 10) || 0); }
+    function update() {
+      var total = 0;
+      inputs.forEach(function (i) { total += qty(i); });
+      totalEl.textContent = total + (total === 1 ? ' unit' : ' units');
+      addBtn.disabled = total === 0;
+    }
+    inputs.forEach(function (i) {
+      var cell = i.closest('.size-run_cell');
+      if (cell.dataset.available !== 'true') { i.disabled = true; cell.classList.add('is-sold-out'); }
+      i.addEventListener('input', update);
+      i.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+    });
+    addBtn.addEventListener('click', function () {
+      var items = [];
+      inputs.forEach(function (i) { var q = qty(i); if (q) items.push({ id: Number(i.dataset.variantId), quantity: q }); });
+      if (!items.length) return;
+      addBtn.disabled = true;
+      msgEl.textContent = 'Adding to your order&hellip;';
+      fetch(window.Shopify.routes.root + 'cart/add.js', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ items: items })
+      })
+        .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw d; return d; }); })
+        .then(function () {
+          inputs.forEach(function (i) { if (!i.disabled) i.value = 0; });
+          update();
+          msgEl.textContent = 'Added to your order.';
+          window.dispatchEvent(new CustomEvent('cartupdated'));
+          window.dispatchEvent(new CustomEvent('toggleminicart'));
+        })
+        .catch(function (err) {
+          msgEl.textContent = (err && (err.description || err.message)) || 'Could not add to your order. Please try again.';
+          addBtn.disabled = false;
+        });
+    });
+    update();
+  });
+})();
+</script>
                       </div>
                     {% endform %}
                     <div class="hide w-form-done">
