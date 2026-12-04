@@ -317,13 +317,15 @@
                     </div>
                     <div class="cart_content">
                       <div class="w-embed">
-                        <div class="form_field-wrapper">
-                          <label class="text-size-regular" for="CartPO">PO number</label>
-                          <input id="CartPO" class="form_input w-input" type="text" name="attributes[PO Number]" value="{{ cart.attributes['PO Number'] | escape }}" placeholder="Your purchase order reference">
-                        </div>
-                        <div class="form_field-wrapper">
-                          <label class="text-size-regular" for="CartDeliveryDate">Requested delivery date</label>
-                          <input id="CartDeliveryDate" class="form_input w-input" type="date" name="attributes[Requested delivery date]" value="{{ cart.attributes['Requested delivery date'] | escape }}">
+                        <div style="display:flex;flex-direction:column;gap:1.5rem">
+                          <div class="form_field-wrapper">
+                            <label class="text-size-regular" for="CartPO" style="margin-bottom:0">PO number</label>
+                            <input id="CartPO" class="form_input w-input" type="text" name="attributes[PO Number]" value="{{ cart.attributes['PO Number'] | escape }}" placeholder="Your purchase order reference">
+                          </div>
+                          <div class="form_field-wrapper">
+                            <label class="text-size-regular" for="CartDeliveryDate" style="margin-bottom:0">Requested delivery date</label>
+                            <input id="CartDeliveryDate" class="form_input w-input" type="date" name="attributes[Requested delivery date]" value="{{ cart.attributes['Requested delivery date'] | escape }}">
+                          </div>
                         </div>
                       </div>
                       <div class="form_field-wrapper"><textarea class="form_input is-text-area w-input" maxlength="5000" name="note" data-name="field" li-object="cart.note | escape" placeholder="Order notes" id="CartNote">{{ cart.note | escape }}</textarea></div>
