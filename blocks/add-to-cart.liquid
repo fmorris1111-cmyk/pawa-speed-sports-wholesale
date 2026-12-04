@@ -127,9 +127,9 @@
                       <div data-size-run="true" class="size-run">
                         <div class="size-run_table">
                           <div class="size-run_grid">
-                            <div li-object:data-available="variant.available" li-for="variant in product.variants" class="size-run_cell is-sold-out" data-available="{{ variant.available }}">
+                            <div li-object:data-available="variant.available" li-for="variant in product.variants" class="size-run_cell" data-available="{{ variant.available }}">
                               <div li-object="variant.title" class="size-run_size text-size-regular text-weight-bold">{{ variant.title }}</div>
-                              <div class="size-run_box"><input class="form_input size-run_qty w-input" maxlength="256" name="size_qty" data-name="size_qty" li-object:data-price="variant.price" min="0" placeholder="0" type="number" id="size_qty" li-object:data-variant-id="variant.id" required="" data-price="{{ variant.price }}" data-variant-id="{{ variant.id }}">
+                              <div class="size-run_box"><input class="form_input size-run_qty w-input" maxlength="256" name="size_qty" data-name="size_qty" li-object:data-price="variant.price" min="0" placeholder="0" type="number" id="field" li-object:data-variant-id="variant.id" data-price="{{ variant.price }}" data-variant-id="{{ variant.id }}">
                                 <div class="size-run_stepper">
                                   <a data-step="1" href="#" class="size-run_step w-inline-block"><img src="{{ '679fcfa0b2a6908facabf998_blockmine-add.svg' | asset_url }}" loading="lazy" alt="" class="quantity-icon"></a>
                                   <a data-step="-1" href="#" class="size-run_step is-minus w-inline-block"><img src="{{ '679fcfb0dade609036261e61_blockmine-substract.svg' | asset_url }}" loading="lazy" alt="" class="quantity-icon"></a>
@@ -151,9 +151,9 @@
 .size-run_qty { -moz-appearance: textfield; }
 .size-run_qty:focus { outline: none; }
 .size-run_cell.is-sold-out .size-run_step { pointer-events: none; }
+.size-run_cell.is-sold-out .size-run_status { display: block; }
 </style>
                           <script>
-<script>
 (function () {
   var root = document.querySelector('[data-size-run]');
   if (!root) return;
@@ -206,9 +206,10 @@
   inputs.forEach(function (input) {
     var cell = input.closest('.size-run_cell');
     input.value = '';
+    input.removeAttribute('required');
     input.setAttribute('placeholder', '0');
     input.setAttribute('inputmode', 'numeric');
-    if (cell && cell.getAttribute('data-available') !== 'true') {
+    if (cell && cell.getAttribute('data-available') === 'false') {
       input.disabled = true;
       cell.classList.add('is-sold-out');
     }
