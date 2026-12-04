@@ -880,6 +880,11 @@ figcaption {
   cursor: not-allowed;
 }
 
+.button.is-auto {
+  width: auto;
+  display: inline-block;
+}
+
 .li-styleguide_classes {
   grid-column-gap: 1px;
   grid-row-gap: 1px;
@@ -1063,7 +1068,7 @@ figcaption {
 }
 
 .cart_empty.outline-solid-1 {
-  height: 90vh;
+  min-height: 60vh;
 }
 
 .cart_image {
@@ -5555,6 +5560,7 @@ figcaption {
 .size-run {
   grid-column-gap: 1.5rem;
   grid-row-gap: 1.5rem;
+  align-items: flex-end;
   display: flex;
 }
 
@@ -5626,8 +5632,17 @@ figcaption {
   display: none;
 }
 
+.size-run_message {
+  margin-top: .75rem;
+}
+
 .size-run_total {
-  margin-top: 2.6rem;
+  white-space: nowrap;
+  border-top: 1px solid #0000;
+  border-bottom: 1px solid #0000;
+  padding-top: .65rem;
+  padding-bottom: .65rem;
+  font-size: 14px;
 }
 
 .cart_groups {
@@ -8327,6 +8342,7 @@ figcaption {
 
   .size-run {
     flex-flow: column;
+    align-items: stretch;
   }
 
   .cart_group {
