@@ -108,7 +108,6 @@
         },
         "url" : "{{ shop.url }}"
       }
-{% if product.tags contains 'gift-hidden' %}<meta name="robots" content="noindex">{% endif %}
     </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <style>
@@ -856,63 +855,6 @@ window.pdpMax = (function () {
     else if (plus && q >= max) say(box, max === 1 ? 'Only 1 left in stock' : 'Only ' + max + ' left in stock');
   }, true);
 })();
-</script>
-  <script>
-(function () {
-  var GIFT_VARIANT = 55026440896845;
-  var THRESHOLD    = 6000;          /* pence, excluding the gift */
-  var busy = false;
-  function post(url, body) {
-    return fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
-  }
-  function done() {
-    busy = false;
-    window.dispatchEvent(new CustomEvent('cartupdated'));
-    if (document.querySelector('.cart_form-block')) {
-      if (window.pawaRefreshCart) window.pawaRefreshCart();
-      else location.reload();
-    }
-  }
-  function evaluate() {
-    if (busy) return;
-    fetch('/cart.js', { headers: { Accept: 'application/json' } })
-      .then(function (r) { return r.json(); })
-      .then(function (cart) {
-        var gift = null, qualifying = 0;
-        cart.items.forEach(function (it) {
-          if (it.properties && it.properties._gift) { gift = it; return; }
-          qualifying += it.original_line_price;
-        });
-        if (qualifying >= THRESHOLD && !gift) {
-          busy = true;
-          post('/cart/add.js', { items: [{ id: GIFT_VARIANT, quantity: 1, properties: { _gift: 'true' } }] }).then(done, done);
-        } else if (qualifying < THRESHOLD && gift) {
-          busy = true;
-          post('/cart/change.js', { id: gift.key, quantity: 0 }).then(done, done);
-        } else if (gift && gift.quantity !== 1) {
-          busy = true;
-          post('/cart/change.js', { id: gift.key, quantity: 1 }).then(done, done);
-        }
-      })
-      .catch(function () {});
-  }
-  var _f = window.fetch;
-  window.fetch = function () {
-    var a = arguments;
-    var url = typeof a[0] === 'string' ? a[0] : (a[0] && a[0].url) || '';
-    var p = _f.apply(this, a);
-    if (!busy && /\/cart\/(add|change|update)/.test(url)) p.then(function () { setTimeout(evaluate, 60); });
-    return p;
-  };
-  evaluate();
-})();
-</script>
-  <script>
-document.querySelectorAll('[data-gift-hidden="true"]').forEach(function (el) { el.inert = true; });
 </script>
 </body>
 </html>
