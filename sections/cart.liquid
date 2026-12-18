@@ -32,6 +32,12 @@
                           <a li-object:href="g_first.url" href="{{ g_first.url }}" class="w-inline-block"><img src="{{ g_first.image | image_url: width: 200 }}" loading="lazy" li-object:src="g_first.image | image_url: width: 200" li-object:alt="g_first.product.title" alt="{{ g_first.product.title }}" class="cart_image"></a>
                           <div class="cart_group-info">
                             <a li-object:href="g_first.url" li-object="g_first.product.title" href="{{ g_first.url }}" class="product-name-link">{{ g_first.product.title }}</a>
+                            {% if g_first.sku != blank %}    <div li-if="g_first.sku != blank" class="trade-price_row">
+    
+                              <div class="text-size-regular is-label">Item code</div>
+                              <div li-object="g_first.sku | split: '-' | slice: 0, 2 | join: '-'" class="text-size-regular">{{ g_first.sku | split: '-' | slice: 0, 2 | join: '-' }}</div>
+                                </div>
+{% endif %}
                             <div class="trade-price_row">
                               <div class="text-size-regular is-label">W/S</div>
                               <div li-object="g_first.final_price | money" class="text-size-regular">{{ g_first.final_price | money }}</div>
@@ -304,7 +310,7 @@
                             </div>
 {% endif %}
                       </div>
-                      <div class="cart_action"><input type="submit" data-wait="Please wait..." class="button w-button" value="Checkout" name="checkout"></div>
+                      <div class="cart_action"><input type="submit" data-wait="Please wait..." class="button w-button" value="Submit for approval" name="checkout"></div>
                     </div>
                   </div>
                   <div class="cart_table outline-solid-1">
@@ -316,19 +322,65 @@
                       </div>
                     </div>
                     <div class="cart_content">
-                      <div class="w-embed">
+                      <div class="w-embed w-script">
                         <div style="display:flex;flex-direction:column;gap:1.5rem">
                           <div class="form_field-wrapper">
-                            <label class="text-size-regular" for="CartPO" style="margin-bottom:0">PO number</label>
-                            <input id="CartPO" class="form_input w-input" type="text" name="attributes[PO Number]" value="{{ cart.attributes['PO Number'] | escape }}" placeholder="Your purchase order reference">
-                          </div>
-                          <div class="form_field-wrapper">
-                            <label class="text-size-regular" for="CartDeliveryDate" style="margin-bottom:0">Requested delivery date</label>
-                            <input id="CartDeliveryDate" class="form_input w-input" type="date" name="attributes[Requested delivery date]" value="{{ cart.attributes['Requested delivery date'] | escape }}">
+                            <label class="text-size-regular" for="CartPO" style="margin-bottom:0">PO number *</label>
+                            <input id="CartPO" class="form_input w-input" type="text" name="attributes[PO Number]" value="{{ cart.attributes['PO Number'] | escape }}" placeholder="Your purchase order reference" required="">
+                            <div id="CartPOError" class="text-size-small" style="display:none;color:#d00;margin-top:.5rem">Please enter a PO number before submitting your order.</div>
                           </div>
                         </div>
+                        <script>
+(function(){
+  var po = document.getElementById('CartPO');
+  var err = document.getElementById('CartPOError');
+  if (!po) return;
+  function save(){
+    return fetch('/cart/update.js', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({attributes:{'PO Number': po.value.trim()}})});
+  }
+  po.addEventListener('change', save);
+  po.addEventListener('input', function(){ if (po.value.trim()) { err.style.display = 'none'; } });
+  document.addEventListener('click', function(e){
+    var t = e.target.closest('[name="checkout"], a[href*="/checkout"]');
+    if (!t) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!po.value.trim()) {
+      err.style.display = 'block';
+      po.focus();
+      po.scrollIntoView({behavior:'smooth', block:'center'});
+      return;
+    }
+    save().then(function(){ window.location.href = '/checkout'; });
+  }, true);
+})();
+</script>
                       </div>
                       <div class="form_field-wrapper"><textarea class="form_input is-text-area w-input" maxlength="5000" name="note" data-name="field" li-object="cart.note | escape" placeholder="Order notes" id="CartNote">{{ cart.note | escape }}</textarea></div>
+                    </div>
+                  </div>
+                  <div data-order-tools="true" class="cart_table outline-solid-1">
+                    <div class="cart_grid is-header">
+                      <div class="cart_table-header">
+                        <p class="text-size-regular">Provisional order</p>
+                      </div>
+                    </div>
+                    <div class="cart_content">
+                      <div class="order-tools">
+                        <div class="w-embed">
+                          <div class="form_field-wrapper">
+                            <label class="text-size-regular" for="OrderName" style="margin-bottom:0">Order name</label>
+                            <input id="OrderName" class="form_input w-input" type="text" placeholder="e.g. SS27 provisional" autocomplete="off">
+                          </div>
+                        </div>
+                        <div class="order-tools_actions">
+                          <a data-order-save="true" href="#" class="button is-outline">Save order</a>
+                          <a data-order-pdf="true" href="#" class="button is-outline">Download PDF</a>
+                          <a data-order-share="true" href="#" class="button is-outline">Copy share link</a>
+                          <a data-order-email="true" href="#" class="button is-outline">Email order</a>
+                        </div>
+                        <div data-order-status="true" class="text-size-small"> </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -349,6 +401,213 @@
               <a href="{{ routes.root_url }}" li-object:href="routes.root_url" class="button is-auto w-button">Shop Now</a>
                 </div>
 {% endif %}
+            <div data-saved-orders-panel="true" class="saved-orders">
+              <div class="cart_table outline-solid-1">
+                <div class="cart_grid is-header">
+                  <div class="cart_table-header">
+                    <p class="text-size-regular">Saved orders</p>
+                  </div>
+                </div>
+                <div class="cart_content">
+                  <div class="text-size-small">Saved orders are kept on this device. Use Copy share link or Download PDF to send an order to colleagues.</div>
+                  <div data-saved-orders="true" class="saved-orders_list"></div>
+                  <div data-order-status="true" class="text-size-small"> </div>
+                  <div class="w-embed w-script">
+                    <div id="PawaCustomer" hidden="">{{ customer.id }}</div>
+                    <div id="PawaCustomerName" hidden="">{{ customer.name | escape }}</div>
+                    <div id="PawaCompany" hidden="">{{ customer.current_company.name | escape }}</div>
+                    <div id="PawaShop" hidden="">{{ shop.name | escape }}</div>
+                    <div id="PawaOrderNameSaved" hidden="">{{ cart.attributes['Order name'] | escape }}</div>
+                    <style>
+.print-only{display:none}
+.saved-order{border-top:1px solid rgba(0,0,0,.1);padding-top:.75rem;display:flex;flex-direction:column;gap:.35rem}
+.saved-order:first-child{border-top:0;padding-top:0}
+.saved-order_meta{font-size:.8rem;opacity:.7}
+.saved-order_actions{display:flex;gap:1rem;flex-wrap:wrap}
+.saved-order_actions a{font-size:.8rem;text-decoration:underline;cursor:pointer;color:inherit}
+.order-tools_actions .button{text-align:center;padding-left:.5rem;padding-right:.5rem}
+.pawa-print-head{margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid #111}
+.pawa-print-head div{margin-bottom:.25rem}
+@media print{
+  @page{size:A4;margin:12mm}
+  .print-only{display:block !important}
+  [data-order-tools],[data-saved-orders-panel],.cart_action,.size-run_stepper,[data-remove-product],.headline-wrapper,.cart_message,#CartPOError{display:none !important}
+  .size-run_qty{-webkit-appearance:none;-moz-appearance:textfield;border:1px solid #999 !important}
+  .cart_group{break-inside:avoid;page-break-inside:avoid}
+  a[href]:after{content:none !important}
+}
+</style>
+                    <script>
+(function(){
+  function txt(id){ var el = document.getElementById(id); return el ? el.textContent.trim() : ''; }
+  var KEY = 'pawa_saved_orders_' + (txt('PawaCustomer') || 'guest');
+  var MSG = 'pawa_order_msg';
+  var nameInput = document.getElementById('OrderName');
+  var listEl = document.querySelector('[data-saved-orders]');
+  var panel = document.querySelector('[data-saved-orders-panel]');
+  var section = listEl ? listEl.closest('section') : null;
+  if (nameInput) { nameInput.value = txt('PawaOrderNameSaved'); }
+  function el(tag, cls, text){ var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
+  function load(){ try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+  function store(list){ localStorage.setItem(KEY, JSON.stringify(list)); }
+  function status(msg){ document.querySelectorAll('[data-order-status]').forEach(function(s){ s.textContent = msg; }); }
+  function poVal(){ var p = document.getElementById('CartPO'); return p ? p.value.trim() : ''; }
+  function noteVal(){ var n = document.getElementById('CartNote'); return n ? n.value : ''; }
+  function orderName(){ return nameInput ? nameInput.value.trim() : ''; }
+  function post(url, data){ return fetch(url, {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify(data)}); }
+  function getCart(){ return new Promise(function(r){ setTimeout(r, 1000); }).then(function(){ return fetch('/cart.js', {headers:{'Accept':'application/json'}}).then(function(r){ return r.json(); }); }); }
+  function money(c, cur){ return (c / 100).toLocaleString('en-GB', {style:'currency', currency: cur || 'GBP'}); }
+  function fmtDate(t){ var d = new Date(t); return d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}) + ', ' + d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}); }
+  function itemsOf(cart){ return cart.items.map(function(i){ return [i.variant_id, i.quantity]; }); }
+  function shareUrl(o){
+    var u = location.origin + '/cart?order=' + o.items.map(function(x){ return x[0] + ':' + x[1]; }).join(',') + '&name=' + encodeURIComponent(o.name || 'Shared order');
+    if (o.po) { u += '&po=' + encodeURIComponent(o.po); }
+    return u;
+  }
+  function copy(text){
+    if (navigator.clipboard && window.isSecureContext) { return navigator.clipboard.writeText(text).catch(function(){ window.prompt('Copy this link', text); }); }
+    window.prompt('Copy this link', text);
+    return Promise.resolve();
+  }
+  function save(){
+    var name = orderName();
+    if (!name) { status('Give the order a name first.'); if (nameInput) { nameInput.focus(); } return; }
+    status('Saving...');
+    getCart().then(function(cart){
+      if (!cart.items.length) { status('Your order is empty.'); return; }
+      var list = load();
+      var existing = list.filter(function(o){ return o.name.toLowerCase() === name.toLowerCase(); })[0];
+      if (existing && !window.confirm('Update the saved order "' + name + '" with what is in your order now?')) { status(''); return; }
+      var entry = { id: existing ? existing.id : String(Date.now()), name: name, po: poVal(), note: noteVal(), saved: Date.now(), units: cart.item_count, total: cart.total_price, currency: cart.currency, items: itemsOf(cart) };
+      list = list.filter(function(o){ return o.id !== entry.id; });
+      list.unshift(entry);
+      store(list);
+      post('/cart/update.js', {attributes: {'Order name': name}});
+      render();
+      status('Saved "' + name + '".');
+    });
+  }
+  function restore(o){
+    status('Loading "' + o.name + '"...');
+    var failed = 0;
+    var lines = o.items.map(function(x){ return {id: x[0], quantity: x[1]}; });
+    post('/cart/clear.js', {}).then(function(){
+      return post('/cart/add.js', {items: lines}).then(function(r){
+        if (r.ok) { return; }
+        var chain = Promise.resolve();
+        lines.forEach(function(l){
+          chain = chain.then(function(){ return post('/cart/add.js', {items: [l]}).then(function(r2){ if (!r2.ok) { failed++; } }); });
+        });
+        return chain;
+      });
+    }).then(function(){
+      return post('/cart/update.js', {note: o.note || '', attributes: {'Order name': o.name, 'PO Number': o.po || ''}});
+    }).then(function(){
+      sessionStorage.setItem(MSG, failed ? ('Loaded "' + o.name + '", but ' + failed + ' line(s) could not be added. They may be sold out or no longer available.') : ('Loaded "' + o.name + '".'));
+      window.location.href = '/cart';
+    }).catch(function(){ status('Something went wrong loading that order. Please try again.'); });
+  }
+  function render(){
+    if (!listEl) { return; }
+    var list = load();
+    listEl.textContent = '';
+    if (panel) { panel.style.display = list.length ? '' : 'none'; }
+    list.forEach(function(o){
+      var row = el('div', 'saved-order');
+      row.appendChild(el('div', 'text-size-regular text-weight-bold', o.name));
+      row.appendChild(el('div', 'saved-order_meta', o.units + ' units  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '') + '  |  Saved ' + fmtDate(o.saved)));
+      var acts = el('div', 'saved-order_actions');
+      function act(label, fn){ var a = el('a', '', label); a.href = '#'; a.addEventListener('click', function(e){ e.preventDefault(); fn(); }); acts.appendChild(a); }
+      act('Open and edit', function(){ if (window.confirm('Open "' + o.name + '"? This replaces what is currently in your order.')) { restore(o); } });
+      act('Copy share link', function(){ copy(shareUrl(o)).then(function(){ status('Share link for "' + o.name + '" copied.'); }); });
+      act('Delete', function(){ if (window.confirm('Delete the saved order "' + o.name + '"?')) { store(load().filter(function(x){ return x.id !== o.id; })); render(); } });
+      row.appendChild(acts);
+      listEl.appendChild(row);
+    });
+  }
+  function shareCurrent(){
+    status('Creating link...');
+    getCart().then(function(cart){
+      if (!cart.items.length) { status('Your order is empty.'); return; }
+      copy(shareUrl({name: orderName(), po: poVal(), items: itemsOf(cart)})).then(function(){ status('Share link copied. Colleagues with a stockist login can open it to load this order.'); });
+    });
+  }
+  function emailCurrent(){
+    status('Preparing email...');
+    getCart().then(function(cart){
+      if (!cart.items.length) { status('Your order is empty.'); return; }
+      var name = orderName() || 'Provisional order';
+      var body = [txt('PawaShop') + ' - ' + name];
+      if (txt('PawaCompany')) { body.push('Company: ' + txt('PawaCompany')); }
+      if (poVal()) { body.push('PO: ' + poVal()); }
+      body.push('Units: ' + cart.item_count + '  |  Total: ' + money(cart.total_price, cart.currency), '');
+      cart.items.forEach(function(i){ body.push(i.product_title + (i.variant_title ? ' - ' + i.variant_title : '') + ' x ' + i.quantity + (i.sku ? '  (' + i.sku + ')' : '')); });
+      body.push('', 'Open this order (stockist login needed):', shareUrl({name: name, po: poVal(), items: itemsOf(cart)}));
+      var text = body.join('\n');
+      if (text.length > 1800) { text = text.slice(0, 1800) + '\n...'; }
+      window.location.href = 'mailto:?subject=' + encodeURIComponent(txt('PawaShop') + ' order: ' + name) + '&body=' + encodeURIComponent(text);
+      status('');
+    });
+  }
+  function buildPrintHead(){
+    if (!section) { return; }
+    var head = document.getElementById('PawaPrintHead');
+    if (!head) { head = el('div', 'print-only pawa-print-head'); head.id = 'PawaPrintHead'; section.insertBefore(head, section.firstChild); }
+    head.textContent = '';
+    head.appendChild(el('div', 'heading-style-h4', txt('PawaShop') + ' - Provisional order'));
+    if (orderName()) { head.appendChild(el('div', 'text-size-regular', 'Order: ' + orderName())); }
+    if (txt('PawaCompany')) { head.appendChild(el('div', 'text-size-regular', 'Company: ' + txt('PawaCompany'))); }
+    if (txt('PawaCustomerName')) { head.appendChild(el('div', 'text-size-regular', 'Prepared by: ' + txt('PawaCustomerName'))); }
+    if (poVal()) { head.appendChild(el('div', 'text-size-regular', 'PO: ' + poVal())); }
+    head.appendChild(el('div', 'text-size-regular', 'Date: ' + new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})));
+    head.appendChild(el('div', 'text-size-small', 'Provisional and subject to approval. This is not a confirmed order or an invoice.'));
+  }
+  var hidden = [];
+  var oldTitle = document.title;
+  window.addEventListener('beforeprint', function(){
+    buildPrintHead();
+    oldTitle = document.title;
+    document.title = 'Pawa order - ' + (orderName() || 'provisional') + (poVal() ? ' - ' + poVal() : '');
+    var node = section;
+    while (node && node.parentElement && node !== document.body) {
+      Array.prototype.forEach.call(node.parentElement.children, function(sib){
+        if (sib !== node && sib.tagName !== 'SCRIPT' && sib.tagName !== 'STYLE') { hidden.push([sib, sib.style.display]); sib.style.display = 'none'; }
+      });
+      node = node.parentElement;
+    }
+  });
+  window.addEventListener('afterprint', function(){
+    hidden.forEach(function(h){ h[0].style.display = h[1]; });
+    hidden = [];
+    document.title = oldTitle;
+  });
+  document.addEventListener('click', function(e){
+    var t = e.target.closest('[data-order-save],[data-order-pdf],[data-order-share],[data-order-email]');
+    if (!t) { return; }
+    e.preventDefault();
+    if (t.hasAttribute('data-order-save')) { save(); }
+    else if (t.hasAttribute('data-order-pdf')) { status('Choose "Save as PDF" in the print window.'); setTimeout(function(){ window.print(); }, 50); }
+    else if (t.hasAttribute('data-order-share')) { shareCurrent(); }
+    else if (t.hasAttribute('data-order-email')) { emailCurrent(); }
+  });
+  var params = new URLSearchParams(location.search);
+  if (params.get('order')) {
+    var items = params.get('order').split(',').map(function(p){ var a = p.split(':'); return [parseInt(a[0], 10), parseInt(a[1], 10)]; }).filter(function(x){ return x[0] > 0 && x[1] > 0; });
+    var sharedName = params.get('name') || 'Shared order';
+    history.replaceState(null, '', '/cart');
+    if (items.length && window.confirm('Load the shared order "' + sharedName + '"? This replaces what is currently in your order. Save your current order first if you want to keep it.')) {
+      restore({name: sharedName, po: params.get('po') || '', items: items});
+    }
+  }
+  var msg = sessionStorage.getItem(MSG);
+  if (msg) { sessionStorage.removeItem(MSG); status(msg); }
+  render();
+})();
+</script>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div> {% schema %} {
     "tag": "section",
