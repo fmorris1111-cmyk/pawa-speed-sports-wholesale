@@ -19,6 +19,30 @@
                   </div>
                     
                   
+                    {% if product.selected_or_first_available_variant.sku != blank %}    <div li-if="product.selected_or_first_available_variant.sku != blank" class="trade-price_row">
+    
+                    <div class="text-size-regular is-label">Item code:</div>
+                    <div li-object="product.selected_or_first_available_variant.sku | split: '-' | slice: 0, 2 | join: '-'" class="text-size-regular">{{ product.selected_or_first_available_variant.sku | split: '-' | slice: 0, 2 | join: '-' }}</div>
+                      </div>
+{% endif %}
+                    
+                  
+                    {% if product.metafields.custom.country_of_origin != blank %}    <div li-if="product.metafields.custom.country_of_origin != blank" class="trade-price_row">
+    
+                    <div class="text-size-regular is-label">COO:</div>
+                    <div li-object="product.metafields.custom.country_of_origin" class="text-size-regular">{{ product.metafields.custom.country_of_origin }}</div>
+                      </div>
+{% endif %}
+                    
+                  
+                    {% if product.metafields.custom.composition != blank %}    <div li-if="product.metafields.custom.composition != blank" class="trade-price_row">
+    
+                    <div class="text-size-regular is-label">Composition:</div>
+                    <div li-object="product.metafields.custom.composition" class="text-size-regular">{{ product.metafields.custom.composition }}</div>
+                      </div>
+{% endif %}
+                    
+                  
                     {% if product.metafields.custom.expected_ship_date != blank %}    <div li-if="product.metafields.custom.expected_ship_date != blank" class="trade-price_row">
     
                     <div class="text-size-regular is-label">Expected ship date</div>
