@@ -14,6 +14,20 @@
     "announcement_bar": {
       "type": "announcement_bar",
       "blocks": {
+        "message_BgkKbt": {
+          "type": "message",
+          "settings": {
+            "url_link_url": "",
+            "text_announcement_text": "EXPECTED FULFILLMENT XYZ"
+          }
+        },
+        "message_djGzW6": {
+          "type": "message",
+          "settings": {
+            "url_link_url": "",
+            "text_announcement_text": "ORDERS CLOSE XYZ"
+          }
+        },
         "message_QdVXjA": {
           "type": "message",
           "settings": {
@@ -23,6 +37,8 @@
         }
       },
       "block_order": [
+        "message_BgkKbt",
+        "message_djGzW6",
         "message_QdVXjA"
       ],
       "settings": {}

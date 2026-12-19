@@ -43,10 +43,10 @@
         "ratio": "16 / 9",
         "h_d": 60,
         "h_m": 45,
-        "group_link": false,
+        "group_link": true,
         "grid_url": "",
-        "grid_text": "",
-        "grid_cta": "Shop",
+        "grid_text": "Season 8 ℗",
+        "grid_cta": "Order",
         "ov_d": true,
         "ov_t": true,
         "ov_m": true,
@@ -54,11 +54,28 @@
         "show_t": true,
         "show_m": true
       }
+    },
+    "featured_products_V6RKqp": {
+      "type": "featured_products",
+      "name": "Featured products",
+      "settings": {
+        "text_heading": "Season 8",
+        "url_button_link": "",
+        "text_button_text": "See All",
+        "collection_collection": "frontpage",
+        "collection_collection_limit": 99,
+        "show_media": false,
+        "media_w": 28,
+        "media_gap": 16,
+        "media_webm": "",
+        "media_mp4": ""
+      }
     }
   },
   "layout": "theme",
   "wrapper": "main.main-wrapper",
   "order": [
-    "content_grid_home_aLNTAb"
+    "content_grid_home_aLNTAb",
+    "featured_products_V6RKqp"
   ]
 }
