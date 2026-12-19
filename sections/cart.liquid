@@ -1,9 +1,7 @@
 <div class="cart_page-guard">
           <div class="div-block-23">
             <div class="headline-wrapper">
-              <h2 id="w-node-_4ff72092-e0e6-d591-6af1-5b10f594a629-f594a625" class="heading-style-h2">
-{{ section.settings.text_heading }}
-</h2>
+              <h2 id="w-node-_4ff72092-e0e6-d591-6af1-5b10f594a629-f594a625" class="heading-style-h2">ORDER</h2>
               <a href="{{ routes.root_url }}" li-object:href="routes.root_url" class="text-size-small text-style-link hide-mobile-landscape"></a>
             </div>
             {% if cart.item_count > 0 %}    <div li-if="cart.item_count > 0" class="cart_form-block w-form">
@@ -273,6 +271,30 @@
                   </div>
                 </div>
                 <div id="w-node-_4ff72092-e0e6-d591-6af1-5b10f594a655-f594a625" class="cart_wrapper-right">
+                  <div data-order-tools="true" class="cart_table outline-solid-1">
+                    <div class="cart_grid is-header">
+                      <div class="cart_table-header">
+                        <p class="text-size-regular">Provisional order</p>
+                      </div>
+                    </div>
+                    <div class="cart_content">
+                      <div class="order-tools">
+                        <div class="w-embed">
+                          <div class="form_field-wrapper">
+                            <label class="text-size-regular" for="OrderName" style="margin-bottom:0">Order name</label>
+                            <input id="OrderName" class="form_input w-input" type="text" placeholder="e.g. SS27 provisional" autocomplete="off">
+                          </div>
+                        </div>
+                        <div class="order-tools_actions">
+                          <a data-order-save="true" href="#" class="button is-outline">Save order</a>
+                          <a data-order-pdf="true" href="#" class="button is-outline">Download PDF</a>
+                          <a data-order-share="true" href="#" class="button is-outline">Copy share link</a>
+                          <a data-order-email="true" href="#" class="button is-outline">Email order</a>
+                        </div>
+                        <div data-order-status="true" class="text-size-small"> </div>
+                      </div>
+                    </div>
+                  </div>
                   <div id="w-node-_4ff72092-e0e6-d591-6af1-5b10f594a656-f594a625" class="cart_table outline-solid-1">
                     <div class="cart_grid is-header w-hidden-tiny">
                       <div id="w-node-_4ff72092-e0e6-d591-6af1-5b10f594a658-f594a625" class="cart_table-header">
@@ -359,30 +381,6 @@
                       <div class="form_field-wrapper"><textarea class="form_input is-text-area w-input" maxlength="5000" name="note" data-name="field" li-object="cart.note | escape" placeholder="Order notes" id="CartNote">{{ cart.note | escape }}</textarea></div>
                     </div>
                   </div>
-                  <div data-order-tools="true" class="cart_table outline-solid-1">
-                    <div class="cart_grid is-header">
-                      <div class="cart_table-header">
-                        <p class="text-size-regular">Provisional order</p>
-                      </div>
-                    </div>
-                    <div class="cart_content">
-                      <div class="order-tools">
-                        <div class="w-embed">
-                          <div class="form_field-wrapper">
-                            <label class="text-size-regular" for="OrderName" style="margin-bottom:0">Order name</label>
-                            <input id="OrderName" class="form_input w-input" type="text" placeholder="e.g. SS27 provisional" autocomplete="off">
-                          </div>
-                        </div>
-                        <div class="order-tools_actions">
-                          <a data-order-save="true" href="#" class="button is-outline">Save order</a>
-                          <a data-order-pdf="true" href="#" class="button is-outline">Download PDF</a>
-                          <a data-order-share="true" href="#" class="button is-outline">Copy share link</a>
-                          <a data-order-email="true" href="#" class="button is-outline">Email order</a>
-                        </div>
-                        <div data-order-status="true" class="text-size-small"> </div>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               {% endform %}
               <div class="w-form-done">
@@ -417,25 +415,45 @@
                     <div id="PawaCustomerName" hidden="">{{ customer.name | escape }}</div>
                     <div id="PawaCompany" hidden="">{{ customer.current_company.name | escape }}</div>
                     <div id="PawaShop" hidden="">{{ shop.name | escape }}</div>
+                    <div id="PawaTerms" hidden="">{{ customer.current_location.metafields.custom.payment_terms | escape }}</div>
                     <div id="PawaOrderNameSaved" hidden="">{{ cart.attributes['Order name'] | escape }}</div>
                     <style>
-.print-only{display:none}
 .saved-order{border-top:1px solid rgba(0,0,0,.1);padding-top:.75rem;display:flex;flex-direction:column;gap:.35rem}
 .saved-order:first-child{border-top:0;padding-top:0}
 .saved-order_meta{font-size:.8rem;opacity:.7}
 .saved-order_actions{display:flex;gap:1rem;flex-wrap:wrap}
 .saved-order_actions a{font-size:.8rem;text-decoration:underline;cursor:pointer;color:inherit}
 .order-tools_actions .button{text-align:center;padding-left:.5rem;padding-right:.5rem}
-.pawa-print-head{margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid #111}
-.pawa-print-head div{margin-bottom:.25rem}
+#PawaPrintDoc{display:none}
 @media print{
   @page{size:A4;margin:12mm}
-  .print-only{display:block !important}
-  [data-order-tools],[data-saved-orders-panel],.cart_action,.size-run_stepper,[data-remove-product],.headline-wrapper,.cart_message,#CartPOError{display:none !important}
-  .size-run_qty{-webkit-appearance:none;-moz-appearance:textfield;border:1px solid #999 !important}
-  .cart_group{break-inside:avoid;page-break-inside:avoid}
-  a[href]:after{content:none !important}
+  body.pawa-printing > *:not(#PawaPrintDoc){display:none !important}
+  body.pawa-printing #PawaPrintDoc{display:block !important}
+  body.pawa-printing{background:#fff !important}
 }
+#PawaPrintDoc{font-size:10pt;color:#111;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#PawaPrintDoc .pd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10mm;padding-bottom:6mm;border-bottom:2px solid #111;margin-bottom:2mm}
+#PawaPrintDoc .pd-logo{height:16mm;width:auto;max-width:60mm;object-fit:contain}
+#PawaPrintDoc .pd-title{font-size:18pt;font-weight:700;text-transform:uppercase;letter-spacing:.02em;margin:3mm 0 0}
+#PawaPrintDoc .pd-meta{text-align:right;font-size:9.5pt}
+#PawaPrintDoc .pd-meta div{margin-bottom:1mm}
+#PawaPrintDoc .pd-po{font-size:13pt;font-weight:700;margin-bottom:2mm !important}
+#PawaPrintDoc .pd-item{display:grid;grid-template-columns:62mm 1fr;gap:8mm;padding:6mm 0;border-bottom:1px solid #ddd;break-inside:avoid;page-break-inside:avoid}
+#PawaPrintDoc .pd-img{width:62mm;height:78mm;object-fit:contain;background:#f4f4f4}
+#PawaPrintDoc .pd-name{font-size:13pt;font-weight:700;margin:0 0 1.5mm;text-transform:uppercase}
+#PawaPrintDoc .pd-code{font-size:9pt;color:#555;margin-bottom:3mm}
+#PawaPrintDoc .pd-prices{display:flex;gap:6mm;margin-bottom:4mm}
+#PawaPrintDoc .pd-prices span{color:#555;margin-right:1.5mm}
+#PawaPrintDoc table{border-collapse:collapse;width:100%;table-layout:fixed;margin-bottom:4mm}
+#PawaPrintDoc th,#PawaPrintDoc td{border:1px solid #bbb;padding:1.8mm 1mm;text-align:center;font-size:9.5pt}
+#PawaPrintDoc th{background:#111;color:#fff;font-weight:700}
+#PawaPrintDoc th.pd-rowlabel,#PawaPrintDoc td.pd-rowlabel{background:#f0f0f0;color:#111;text-align:left;padding-left:2mm;width:18mm;font-weight:700}
+#PawaPrintDoc td.pd-zero{color:#bbb}
+#PawaPrintDoc .pd-line{display:flex;justify-content:space-between;font-weight:700}
+#PawaPrintDoc .pd-summary{margin-top:8mm;margin-left:auto;width:85mm;break-inside:avoid;page-break-inside:avoid}
+#PawaPrintDoc .pd-summary div{display:flex;justify-content:space-between;padding:1.5mm 0;border-bottom:1px solid #ddd}
+#PawaPrintDoc .pd-summary .pd-total{font-size:12pt;font-weight:700;border-bottom:2px solid #111}
+#PawaPrintDoc .pd-note{margin-top:6mm;font-size:8.5pt;color:#555}
 </style>
                     <script>
 (function(){
@@ -445,7 +463,6 @@
   var nameInput = document.getElementById('OrderName');
   var listEl = document.querySelector('[data-saved-orders]');
   var panel = document.querySelector('[data-saved-orders-panel]');
-  var section = listEl ? listEl.closest('section') : null;
   if (nameInput) { nameInput.value = txt('PawaOrderNameSaved'); }
   function el(tag, cls, text){ var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
   function load(){ try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
@@ -459,6 +476,8 @@
   function money(c, cur){ return (c / 100).toLocaleString('en-GB', {style:'currency', currency: cur || 'GBP'}); }
   function fmtDate(t){ var d = new Date(t); return d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}) + ', ' + d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}); }
   function itemsOf(cart){ return cart.items.map(function(i){ return [i.variant_id, i.quantity]; }); }
+  function itemCode(sku){ return sku ? sku.split('-').slice(0, 2).join('-') : ''; }
+  function imgUrl(u, w){ if (!u) { return ''; } if (u.indexOf('//') === 0) { u = 'https:' + u; } return u + (u.indexOf('?') > -1 ? '&' : '?') + 'width=' + w; }
   function shareUrl(o){
     var u = location.origin + '/cart?order=' + o.items.map(function(x){ return x[0] + ':' + x[1]; }).join(',') + '&name=' + encodeURIComponent(o.name || 'Shared order');
     if (o.po) { u += '&po=' + encodeURIComponent(o.po); }
@@ -541,7 +560,7 @@
       if (txt('PawaCompany')) { body.push('Company: ' + txt('PawaCompany')); }
       if (poVal()) { body.push('PO: ' + poVal()); }
       body.push('Units: ' + cart.item_count + '  |  Total: ' + money(cart.total_price, cart.currency), '');
-      cart.items.forEach(function(i){ body.push(i.product_title + (i.variant_title ? ' - ' + i.variant_title : '') + ' x ' + i.quantity + (i.sku ? '  (' + i.sku + ')' : '')); });
+      cart.items.forEach(function(i){ body.push(i.product_title + (i.variant_title ? ' - ' + i.variant_title : '') + ' x ' + i.quantity + (i.sku ? '  (' + itemCode(i.sku) + ')' : '')); });
       body.push('', 'Open this order (stockist login needed):', shareUrl({name: name, po: poVal(), items: itemsOf(cart)}));
       var text = body.join('\n');
       if (text.length > 1800) { text = text.slice(0, 1800) + '\n...'; }
@@ -549,44 +568,122 @@
       status('');
     });
   }
-  function buildPrintHead(){
-    if (!section) { return; }
-    var head = document.getElementById('PawaPrintHead');
-    if (!head) { head = el('div', 'print-only pawa-print-head'); head.id = 'PawaPrintHead'; section.insertBefore(head, section.firstChild); }
-    head.textContent = '';
-    head.appendChild(el('div', 'heading-style-h4', txt('PawaShop') + ' - Provisional order'));
-    if (orderName()) { head.appendChild(el('div', 'text-size-regular', 'Order: ' + orderName())); }
-    if (txt('PawaCompany')) { head.appendChild(el('div', 'text-size-regular', 'Company: ' + txt('PawaCompany'))); }
-    if (txt('PawaCustomerName')) { head.appendChild(el('div', 'text-size-regular', 'Prepared by: ' + txt('PawaCustomerName'))); }
-    if (poVal()) { head.appendChild(el('div', 'text-size-regular', 'PO: ' + poVal())); }
-    head.appendChild(el('div', 'text-size-regular', 'Date: ' + new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})));
-    head.appendChild(el('div', 'text-size-small', 'Provisional and subject to approval. This is not a confirmed order or an invoice.'));
-  }
-  var hidden = [];
-  var oldTitle = document.title;
-  window.addEventListener('beforeprint', function(){
-    buildPrintHead();
-    oldTitle = document.title;
-    document.title = 'Pawa order - ' + (orderName() || 'provisional') + (poVal() ? ' - ' + poVal() : '');
-    var node = section;
-    while (node && node.parentElement && node !== document.body) {
-      Array.prototype.forEach.call(node.parentElement.children, function(sib){
-        if (sib !== node && sib.tagName !== 'SCRIPT' && sib.tagName !== 'STYLE') { hidden.push([sib, sib.style.display]); sib.style.display = 'none'; }
+  function buildPdf(cart, products){
+    var cur = cart.currency;
+    var doc = document.getElementById('PawaPrintDoc');
+    if (!doc) { doc = el('div'); doc.id = 'PawaPrintDoc'; document.body.appendChild(doc); }
+    doc.textContent = '';
+    var head = el('div', 'pd-head');
+    var left = el('div');
+    var logoSrc = '';
+    var navLogo = document.querySelector('.nav_logo');
+    if (navLogo) { logoSrc = navLogo.currentSrc || navLogo.src; }
+    if (logoSrc) { var lg = el('img', 'pd-logo'); lg.src = logoSrc; lg.alt = txt('PawaShop'); left.appendChild(lg); }
+    left.appendChild(el('div', 'pd-title', 'Provisional order'));
+    if (orderName()) { left.appendChild(el('div', '', orderName())); }
+    head.appendChild(left);
+    var meta = el('div', 'pd-meta');
+    meta.appendChild(el('div', 'pd-po', 'PO: ' + (poVal() || 'not set')));
+    if (txt('PawaCompany')) { meta.appendChild(el('div', '', txt('PawaCompany'))); }
+    if (txt('PawaCustomerName')) { meta.appendChild(el('div', '', 'Prepared by ' + txt('PawaCustomerName'))); }
+    meta.appendChild(el('div', '', new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})));
+    head.appendChild(meta);
+    doc.appendChild(head);
+    var order = [];
+    var groups = {};
+    cart.items.forEach(function(i){
+      if (!groups[i.product_id]) { groups[i.product_id] = []; order.push(i.product_id); }
+      groups[i.product_id].push(i);
+    });
+    var totalRrp = 0;
+    order.forEach(function(pid){
+      var lines = groups[pid];
+      var first = lines[0];
+      var p = products[first.handle] || null;
+      var qtyBy = {};
+      var units = 0;
+      var lineTotal = 0;
+      lines.forEach(function(l){ qtyBy[l.variant_id] = l.quantity; units += l.quantity; lineTotal += l.final_line_price; });
+      var variants = p ? p.variants : lines.map(function(l){ return {id: l.variant_id, title: l.variant_title || 'One size', compare_at_price: null}; });
+      var rrpUnit = 0;
+      variants.forEach(function(v){ if (v.compare_at_price) { rrpUnit = v.compare_at_price; } });
+      totalRrp += rrpUnit * units;
+      var item = el('div', 'pd-item');
+      var img = el('img', 'pd-img');
+      img.src = imgUrl((p && p.featured_image) || first.image, 900);
+      img.alt = first.product_title;
+      item.appendChild(img);
+      var info = el('div');
+      info.appendChild(el('div', 'pd-name', first.product_title));
+      if (first.sku) { info.appendChild(el('div', 'pd-code', 'Item code ' + itemCode(first.sku))); }
+      var prices = el('div', 'pd-prices');
+      var ws = el('div'); ws.appendChild(el('span', '', 'W/S')); ws.appendChild(document.createTextNode(money(first.final_price, cur))); prices.appendChild(ws);
+      if (rrpUnit) { var rrp = el('div'); rrp.appendChild(el('span', '', 'RRP')); rrp.appendChild(document.createTextNode(money(rrpUnit, cur))); prices.appendChild(rrp); }
+      info.appendChild(prices);
+      var table = el('table');
+      var r1 = el('tr');
+      r1.appendChild(el('th', 'pd-rowlabel', 'Size'));
+      var r2 = el('tr');
+      r2.appendChild(el('td', 'pd-rowlabel', 'Qty'));
+      variants.forEach(function(v){
+        var t = v.public_title || v.title || '';
+        if (t === 'Default Title') { t = 'One size'; }
+        r1.appendChild(el('th', '', t));
+        var q = qtyBy[v.id] || 0;
+        r2.appendChild(el('td', q ? '' : 'pd-zero', q ? String(q) : '-'));
       });
-      node = node.parentElement;
-    }
-  });
-  window.addEventListener('afterprint', function(){
-    hidden.forEach(function(h){ h[0].style.display = h[1]; });
-    hidden = [];
-    document.title = oldTitle;
-  });
+      table.appendChild(r1);
+      table.appendChild(r2);
+      info.appendChild(table);
+      var line = el('div', 'pd-line');
+      line.appendChild(el('div', '', units + ' units'));
+      line.appendChild(el('div', '', money(lineTotal, cur)));
+      info.appendChild(line);
+      item.appendChild(info);
+      doc.appendChild(item);
+    });
+    var sum = el('div', 'pd-summary');
+    function srow(label, value, cls){ var r = el('div', cls || ''); r.appendChild(el('span', '', label)); r.appendChild(el('span', '', value)); sum.appendChild(r); }
+    srow('Styles', String(order.length));
+    srow('Units', String(cart.item_count));
+    if (totalRrp) { srow('RRP value', money(totalRrp, cur)); }
+    if (cart.total_discount) { srow('Discount', '-' + money(cart.total_discount, cur)); }
+    if (txt('PawaTerms')) { srow('Payment terms', txt('PawaTerms')); }
+    srow('Wholesale total', money(cart.total_price, cur), 'pd-total');
+    doc.appendChild(sum);
+    doc.appendChild(el('div', 'pd-note', 'Provisional and subject to approval by ' + txt('PawaShop') + '. This is not a confirmed order or an invoice.'));
+    var imgs = Array.prototype.slice.call(doc.querySelectorAll('img'));
+    return Promise.race([
+      Promise.all(imgs.map(function(i){ return i.complete ? Promise.resolve() : new Promise(function(r){ i.onload = r; i.onerror = r; }); })),
+      new Promise(function(r){ setTimeout(r, 6000); })
+    ]);
+  }
+  function pdf(){
+    status('Preparing PDF...');
+    getCart().then(function(cart){
+      if (!cart.items.length) { status('Your order is empty.'); return; }
+      var handles = [];
+      cart.items.forEach(function(i){ if (handles.indexOf(i.handle) === -1) { handles.push(i.handle); } });
+      var products = {};
+      return Promise.all(handles.map(function(h){
+        return fetch('/products/' + h + '.js').then(function(r){ return r.ok ? r.json() : null; }).then(function(p){ if (p) { products[h] = p; } }).catch(function(){});
+      })).then(function(){ return buildPdf(cart, products); }).then(function(){
+        var oldTitle = document.title;
+        document.title = 'Pawa order - ' + (orderName() || 'provisional') + (poVal() ? ' - ' + poVal() : '');
+        document.body.classList.add('pawa-printing');
+        status('Choose "Save as PDF" in the print window.');
+        var done = function(){ document.body.classList.remove('pawa-printing'); document.title = oldTitle; window.removeEventListener('afterprint', done); };
+        window.addEventListener('afterprint', done);
+        window.print();
+      });
+    }).catch(function(){ status('Could not prepare the PDF. Please try again.'); });
+  }
   document.addEventListener('click', function(e){
     var t = e.target.closest('[data-order-save],[data-order-pdf],[data-order-share],[data-order-email]');
     if (!t) { return; }
     e.preventDefault();
     if (t.hasAttribute('data-order-save')) { save(); }
-    else if (t.hasAttribute('data-order-pdf')) { status('Choose "Save as PDF" in the print window.'); setTimeout(function(){ window.print(); }, 50); }
+    else if (t.hasAttribute('data-order-pdf')) { pdf(); }
     else if (t.hasAttribute('data-order-share')) { shareCurrent(); }
     else if (t.hasAttribute('data-order-email')) { emailCurrent(); }
   });
@@ -614,12 +711,6 @@
     "name": "Cart",
     "class": "section_account",
     "settings": [
-        {
-            "id": "text_heading",
-            "type": "text",
-            "label": "Heading",
-            "default": "Cart"
-        },
         {
             "id": "text_summary",
             "type": "text",
