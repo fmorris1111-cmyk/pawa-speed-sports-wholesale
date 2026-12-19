@@ -30,7 +30,7 @@
           <a li-object="section.settings.grid_cta" li-object:href="section.settings.grid_url" href="{{ section.settings.grid_url }}" class="content-grid_cta w-button">{{ section.settings.grid_cta }}</a>
         </div>
         
-        <div class="w-embed">
+        <div class="w-embed w-script">
           <style>
 #shopify-section-{{ section.id }} {
   --ov:  {% if section.settings.ov_d %}block{% else %}none{% endif %};
@@ -116,7 +116,54 @@
   }
 {% endfor %}
 }
+/* Single video: fill the first fold, crop instead of showing bars */
+{% assign seen_d = 0 %}{% assign vids_d = 0 %}{% assign seen_m = 0 %}{% assign vids_m = 0 %}
+{% for block in section.blocks %}
+{% unless block.settings.hide_desktop %}{% assign seen_d = seen_d | plus: 1 %}{% if block.settings.video_mp4 != blank %}{% assign vids_d = vids_d | plus: 1 %}{% endif %}{% endunless %}
+{% unless block.settings.hide_mobile %}{% assign seen_m = seen_m | plus: 1 %}{% if block.settings.video_mp4 != blank %}{% assign vids_m = vids_m | plus: 1 %}{% endif %}{% endunless %}
+{% endfor %}
+{% capture fold_css %}
+  #shopify-section-{{ section.id }} > .content-grid_col { grid-column: 1 / -1 !important; }
+  #shopify-section-{{ section.id }} .content-grid_item {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: calc(100vh - var(--fold-top, 0px));
+    max-height: calc(100svh - var(--fold-top, 0px));
+  }
+  #shopify-section-{{ section.id }} .content-grid_image { position: absolute; inset: 0; }
+  @media (min-aspect-ratio: 3/2) {
+    #shopify-section-{{ section.id }} .content-grid_item {
+      aspect-ratio: auto;
+      height: calc(100vh - var(--fold-top, 0px));
+      height: calc(100svh - var(--fold-top, 0px));
+    }
+  }
+{% endcapture %}
+{% if seen_d == 1 and vids_d == 1 %}
+@media screen and (min-width: 768px) {
+{{ fold_css }}
+}
+{% endif %}
+{% if seen_m == 1 and vids_m == 1 %}
+@media screen and (max-width: 767px) {
+{{ fold_css }}
+}
+{% endif %}
 </style>
+          <script>
+(function(){
+  var s = document.getElementById('shopify-section-{{ section.id }}');
+  if (!s) { return; }
+  function setTop(){
+    var t = s.getBoundingClientRect().top + window.pageYOffset;
+    s.style.setProperty('--fold-top', (window.innerHeight / 2 > t ? Math.max(t, 0) : 0) + 'px');
+  }
+  setTop();
+  window.addEventListener('load', setTop);
+  window.addEventListener('resize', setTop);
+})();
+</script>
         </div> {% schema %} {
     "tag": "div",
     "name": "Content Grid Home",
