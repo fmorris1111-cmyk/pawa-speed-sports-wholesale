@@ -16,6 +16,7 @@
           "type": "images",
           "settings": {
             "url_image_link_url": "",
+            "image_image": "shopify://shop_images/videoframe_0_3.png",
             "url_link_url": "",
             "text_link_text": "Lorem Ipsum",
             "url_button_url": "",
