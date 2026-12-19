@@ -9,19 +9,56 @@
  */
 {
   "sections": {
-    "hero_video": {
-      "type": "hero_video",
+    "content_grid_home_aLNTAb": {
+      "type": "content_grid_home",
+      "blocks": {
+        "images_G436kL": {
+          "type": "images",
+          "settings": {
+            "url_image_link_url": "",
+            "url_link_url": "",
+            "text_link_text": "Lorem Ipsum",
+            "url_button_url": "",
+            "text_button_text": "Button Text",
+            "image_pos_x": 50,
+            "image_pos_y": 50,
+            "hide_desktop": false,
+            "hide_mobile": false,
+            "span_d": "auto",
+            "span_m": "auto",
+            "video_webm": "",
+            "video_mp4": "https://cdn.shopify.com/videos/c/o/v/2b74a320bbdc414883b85687595c80a3.mp4"
+          }
+        }
+      },
+      "block_order": [
+        "images_G436kL"
+      ],
+      "name": "Content Grid Home",
       "settings": {
-        "url_video_link_url": "",
-        "text_mobile_video_url": "VideoLink",
-        "text_tablet_video_url": "VideoLink",
-        "text_video_url": "VideoLink"
+        "cols_d": "1",
+        "cols_m": "1",
+        "gap": 0,
+        "lock_ratio": true,
+        "ratio": "16 / 9",
+        "h_d": 60,
+        "h_m": 45,
+        "group_link": false,
+        "grid_url": "",
+        "grid_text": "",
+        "grid_cta": "Shop",
+        "ov_d": true,
+        "ov_t": true,
+        "ov_m": true,
+        "show_d": true,
+        "show_t": true,
+        "show_m": true
       }
     }
   },
   "layout": "theme",
   "wrapper": "main.main-wrapper",
   "order": [
-    "hero_video"
+    "content_grid_home_aLNTAb"
   ]
 }
