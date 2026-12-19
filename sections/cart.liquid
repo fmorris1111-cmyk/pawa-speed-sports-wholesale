@@ -407,13 +407,14 @@
                   </div>
                 </div>
                 <div class="cart_content">
-                  <div class="text-size-small">Saved orders are kept on this device. Use Copy share link or Download PDF to send an order to colleagues.</div>
+                  <div data-saved-orders-hint="true" class="text-size-small">Saved orders are shared with your company. Anyone with a login at your company can open, change or delete them, on any device.</div>
                   <div data-saved-orders="true" class="saved-orders_list"></div>
                   <div data-order-status="true" class="text-size-small"> </div>
                   <div class="w-embed w-script">
                     <div id="PawaCustomer" hidden="">{{ customer.id }}</div>
                     <div id="PawaCustomerName" hidden="">{{ customer.name | escape }}</div>
                     <div id="PawaCompany" hidden="">{{ customer.current_company.name | escape }}</div>
+                    <div id="PawaCompanyId" hidden="">{{ customer.current_company.id }}</div>
                     <div id="PawaShop" hidden="">{{ shop.name | escape }}</div>
                     <div id="PawaTerms" hidden="">{{ customer.current_location.metafields.custom.payment_terms | escape }}</div>
                     <div id="PawaOrderNameSaved" hidden="">{{ cart.attributes['Order name'] | escape }}</div>
@@ -460,13 +461,63 @@
   function txt(id){ var el = document.getElementById(id); return el ? el.textContent.trim() : ''; }
   var KEY = 'pawa_saved_orders_' + (txt('PawaCustomer') || 'guest');
   var MSG = 'pawa_order_msg';
+  var API = '/apps/saved-orders';
+  var orders = [];
+  var onAccount = false;
+  var busy = false;
   var nameInput = document.getElementById('OrderName');
   var listEl = document.querySelector('[data-saved-orders]');
   var panel = document.querySelector('[data-saved-orders-panel]');
   if (nameInput) { nameInput.value = txt('PawaOrderNameSaved'); }
   function el(tag, cls, text){ var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
-  function load(){ try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
-  function store(list){ localStorage.setItem(KEY, JSON.stringify(list)); }
+  function loadLocal(){ try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+  function storeLocal(list){ localStorage.setItem(KEY, JSON.stringify(list)); }
+  function explain(code){
+    if (code === 'login_required') { return 'Please sign in again to use saved orders.'; }
+    if (code === 'too_many') { return 'You have reached the limit of saved orders. Delete one you no longer need and try again.'; }
+    if (code === 'changed') { return 'That order was just changed somewhere else. Refresh the page and try again.'; }
+    return 'Saved orders could not be reached. Nothing was changed. Please try again.';
+  }
+  function api(data){
+    data.companyId = txt('PawaCompanyId');
+    return post(API, data).then(function(r){
+      var isJson = (r.headers.get('Content-Type') || '').indexOf('application/json') > -1;
+      if (r.status === 404 && !isJson) { return {ok: false, code: 'not_installed'}; }
+      return isJson ? r.json() : {ok: false, code: 'unavailable'};
+    }).catch(function(){ return {ok: false, code: 'unavailable'}; });
+  }
+  function hint(msg){ document.querySelectorAll('[data-saved-orders-hint]').forEach(function(h){ h.textContent = msg; }); }
+  function moveLocal(){
+    var left = loadLocal();
+    var chain = Promise.resolve();
+    left.slice().reverse().forEach(function(o){
+      chain = chain.then(function(){
+        var taken = orders.some(function(x){ return x.name.toLowerCase() === o.name.toLowerCase(); });
+        var name = taken ? o.name + ' (saved ' + fmtDate(o.saved) + ')' : o.name;
+        return api({action: 'save', order: {name: name, po: o.po, note: o.note, total: o.total, currency: o.currency, items: o.items}}).then(function(res){
+          if (!res.ok) { return; }
+          orders = res.orders;
+          storeLocal(loadLocal().filter(function(x){ return x.id !== o.id; }));
+        });
+      });
+    });
+    return chain;
+  }
+  function start(){
+    if (!txt('PawaCustomer')) { orders = loadLocal(); render(); return Promise.resolve(); }
+    return api({action: 'list'}).then(function(res){
+      if (res.ok) { onAccount = true; orders = res.orders; return moveLocal().then(render); }
+      if (res.code === 'not_installed' || res.code === 'not_configured') {
+        orders = loadLocal();
+        hint('Saved orders are kept on this device only.');
+        render();
+        return;
+      }
+      onAccount = true;
+      if (panel) { panel.style.display = ''; }
+      if (listEl) { listEl.textContent = explain(res.code); }
+    });
+  }
   function status(msg){ document.querySelectorAll('[data-order-status]').forEach(function(s){ s.textContent = msg; }); }
   function poVal(){ var p = document.getElementById('CartPO'); return p ? p.value.trim() : ''; }
   function noteVal(){ var n = document.getElementById('CartNote'); return n ? n.value : ''; }
@@ -489,21 +540,49 @@
     return Promise.resolve();
   }
   function save(){
+    if (busy) { return; }
     var name = orderName();
     if (!name) { status('Give the order a name first.'); if (nameInput) { nameInput.focus(); } return; }
+    busy = true;
     status('Saving...');
-    getCart().then(function(cart){
+    ready.then(getCart).then(function(cart){
       if (!cart.items.length) { status('Your order is empty.'); return; }
-      var list = load();
-      var existing = list.filter(function(o){ return o.name.toLowerCase() === name.toLowerCase(); })[0];
-      if (existing && !window.confirm('Update the saved order "' + name + '" with what is in your order now?')) { status(''); return; }
-      var entry = { id: existing ? existing.id : String(Date.now()), name: name, po: poVal(), note: noteVal(), saved: Date.now(), units: cart.item_count, total: cart.total_price, currency: cart.currency, items: itemsOf(cart) };
-      list = list.filter(function(o){ return o.id !== entry.id; });
-      list.unshift(entry);
-      store(list);
-      post('/cart/update.js', {attributes: {'Order name': name}});
+      var entry = { name: name, po: poVal(), note: noteVal(), total: cart.total_price, currency: cart.currency, items: itemsOf(cart) };
+      var existing = orders.filter(function(o){ return o.name.toLowerCase() === name.toLowerCase(); })[0];
+      return send(entry, existing);
+    }).catch(function(){ status(explain('unavailable')); }).then(function(){ busy = false; });
+  }
+  function send(entry, existing){
+    if (existing && !window.confirm('Update the saved order "' + existing.name + '" (last saved ' + fmtDate(existing.saved) + ') with what is in your order now?')) { status(''); return; }
+    if (!onAccount) {
+      entry.id = existing ? existing.id : String(Date.now());
+      entry.saved = Date.now();
+      entry.units = entry.items.reduce(function(n, x){ return n + x[1]; }, 0);
+      orders = [entry].concat(orders.filter(function(o){ return o.id !== entry.id; }));
+      storeLocal(orders);
+      saved(entry.name, ' on this device');
+      return;
+    }
+    if (existing) { entry.id = existing.id; entry.base = existing.saved; }
+    return api({action: 'save', order: entry}).then(function(res){
+      if (res.ok) { orders = res.orders; saved(entry.name, ''); return; }
+      if (res.code === 'name_taken' && res.existing) { return send(entry, res.existing); }
+      status(explain(res.code));
+    });
+  }
+  function saved(name, where){
+    post('/cart/update.js', {attributes: {'Order name': name}});
+    render();
+    status('Saved "' + name + '"' + where + '.');
+  }
+  function remove(o){
+    if (!onAccount) { orders = orders.filter(function(x){ return x.id !== o.id; }); storeLocal(orders); render(); return; }
+    status('Deleting...');
+    api({action: 'delete', id: o.id}).then(function(res){
+      if (!res.ok) { status(explain(res.code)); return; }
+      orders = res.orders;
       render();
-      status('Saved "' + name + '".');
+      status('Deleted "' + o.name + '".');
     });
   }
   function restore(o){
@@ -528,18 +607,18 @@
   }
   function render(){
     if (!listEl) { return; }
-    var list = load();
+    var list = orders;
     listEl.textContent = '';
     if (panel) { panel.style.display = list.length ? '' : 'none'; }
     list.forEach(function(o){
       var row = el('div', 'saved-order');
       row.appendChild(el('div', 'text-size-regular text-weight-bold', o.name));
-      row.appendChild(el('div', 'saved-order_meta', o.units + ' units  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '') + '  |  Saved ' + fmtDate(o.saved)));
+      row.appendChild(el('div', 'saved-order_meta', o.units + ' units  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '') + '  |  Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
       var acts = el('div', 'saved-order_actions');
       function act(label, fn){ var a = el('a', '', label); a.href = '#'; a.addEventListener('click', function(e){ e.preventDefault(); fn(); }); acts.appendChild(a); }
       act('Open and edit', function(){ if (window.confirm('Open "' + o.name + '"? This replaces what is currently in your order.')) { restore(o); } });
       act('Copy share link', function(){ copy(shareUrl(o)).then(function(){ status('Share link for "' + o.name + '" copied.'); }); });
-      act('Delete', function(){ if (window.confirm('Delete the saved order "' + o.name + '"?')) { store(load().filter(function(x){ return x.id !== o.id; })); render(); } });
+      act('Delete', function(){ if (window.confirm('Delete the saved order "' + o.name + '"?')) { remove(o); } });
       row.appendChild(acts);
       listEl.appendChild(row);
     });
@@ -698,7 +777,8 @@
   }
   var msg = sessionStorage.getItem(MSG);
   if (msg) { sessionStorage.removeItem(MSG); status(msg); }
-  render();
+  if (panel) { panel.style.display = 'none'; }
+  var ready = start();
 })();
 </script>
                   </div>
