@@ -129,9 +129,65 @@
 {% endif %}
                 {% if customer %}    <div li-if="customer" class="nav_account-links">
     
-                  <a li-object:href="routes.account_url" href="{{ routes.account_url }}" class="nav_link-item w-inline-block">
+                  <a data-account-trigger="true" li-object:href="routes.account_url" href="{{ routes.account_url }}" class="nav_link-item w-inline-block">
                     <div li-object:href="routes.account_url" class="nav_link" href="{{ routes.account_url }}">ACCOUNT</div>
                   </a>
+                  <div class="nav_account-drawer">
+                    <div class="nav_account-panel">
+                      <a li-object:href="routes.account_url" href="{{ routes.account_url }}" class="nav_submenu-link">Account settings</a>
+                      <a href="../pages/orders.html" class="nav_submenu-link">Orders</a>
+                    </div>
+                    <div class="w-embed w-script">
+                      <style>
+.nav_account-panel a:hover { text-decoration: underline; }
+.nav_menu-3.account-is-open { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+</style>
+                      <script>
+document.addEventListener('DOMContentLoaded', function () {
+  var trigger = document.querySelector('[data-account-trigger]');
+  var drawer = document.querySelector('.nav_account-drawer');
+  var panel = document.querySelector('.nav_account-panel');
+  var pill = document.querySelector('.nav_menu-3');
+  var cartToggle = document.querySelector('.nav_dropdown.is-cart .w-dropdown-toggle');
+  if (!trigger || !drawer || !panel || !pill || !window.gsap) { return; }
+  var timer = null;
+  gsap.set(drawer, { height: 0, visibility: 'hidden' });
+  trigger.setAttribute('aria-haspopup', 'true');
+  trigger.setAttribute('aria-expanded', 'false');
+  function open() {
+    clearTimeout(timer);
+    if (window.mnavCloseCart) { window.mnavCloseCart(); }
+    pill.classList.add('account-is-open');
+    trigger.setAttribute('aria-expanded', 'true');
+    gsap.killTweensOf(drawer);
+    gsap.set(drawer, { visibility: 'visible' });
+    gsap.to(drawer, { height: panel.offsetHeight, duration: 0.45, ease: 'power2.out' });
+  }
+  function close() {
+    clearTimeout(timer);
+    pill.classList.remove('account-is-open');
+    trigger.setAttribute('aria-expanded', 'false');
+    gsap.killTweensOf(drawer);
+    gsap.to(drawer, { height: 0, duration: 0.35, ease: 'power2.inOut', onComplete: function () { gsap.set(drawer, { visibility: 'hidden' }); } });
+  }
+  function later() { clearTimeout(timer); timer = setTimeout(close, 250); }
+  trigger.addEventListener('mouseenter', open);
+  trigger.addEventListener('mouseleave', later);
+  trigger.addEventListener('click', function (e) { e.preventDefault(); open(); });
+  drawer.addEventListener('mouseenter', function () { clearTimeout(timer); });
+  drawer.addEventListener('mouseleave', later);
+  if (cartToggle) { cartToggle.addEventListener('mouseenter', close); }
+  new MutationObserver(function () {
+    if (pill.classList.contains('cart-is-open') && pill.classList.contains('account-is-open')) { close(); }
+  }).observe(pill, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); } });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.nav_account-drawer') && !e.target.closest('[data-account-trigger]')) { close(); }
+  });
+});
+</script>
+                    </div>
+                  </div>
                     </div>
 {% endif %}
                 <div>
@@ -175,14 +231,32 @@
             
                         </div>
 {% endfor %}
-            <div data-mnav-panel="account" class="mobilenav_panel is-account"></div>
+            <div data-mnav-panel="account" class="mobilenav_panel is-account">
+              {% if customer %}    <div li-if="customer" class="mobilenav_sublist">
+    
+                <div class="mobilenav_sublink-wrap">
+                  <a li-object:href="routes.account_url" href="{{ routes.account_url }}" class="mobilenav_sublink">Account settings</a>
+                </div>
+                <div class="mobilenav_sublink-wrap">
+                  <a href="../pages/orders.html" class="mobilenav_sublink">Orders</a>
+                </div>
+                  </div>
+{% endif %}
+              {% if customer == blank %}    <div li-if="customer == blank" class="mobilenav_sublist">
+    
+                <div class="mobilenav_sublink-wrap">
+                  <a li-object:href="routes.account_login_url" href="{{ routes.account_login_url }}" class="mobilenav_sublink">Log in</a>
+                </div>
+                  </div>
+{% endif %}
+            </div>
           </div>
           <div class="mobilenav_bar">
             <div class="mobilenav_row is-level1">
               <a data-mnav="menu" href="#" class="mobilenav_item w-inline-block">
                 <div class="mobilenav_label">MENU</div>
               </a>
-              <a data-logged-in="1" data-mnav="account" li-object:href="routes.account_url" href="{{ routes.account_url }}" class="mobilenav_item w-inline-block">
+              <a li-object:href="routes.account_url" data-mnav="account" href="{{ routes.account_url }}" class="mobilenav_item w-inline-block">
                 <div class="mobilenav_label">ACCOUNT</div>
               </a>
               <a data-mnav="search" href="#" class="mobilenav_item w-inline-block">
