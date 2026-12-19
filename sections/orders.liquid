@@ -1,0 +1,206 @@
+<div class="cart_page-guard">
+          <div class="headline-wrapper">
+            <h1 class="heading-style-h2">ORDERS</h1>
+          </div>
+          <div class="orders_layout">
+            <div class="cart_table outline-solid-1">
+              <div class="cart_grid is-header">
+                <div class="cart_table-header">
+                  <p class="text-size-regular">Saved orders</p>
+                </div>
+              </div>
+              <div class="cart_content">
+                <div class="text-size-small">Shared with everyone at your company. Nothing here has been submitted yet.</div>
+                <div data-orders-saved="true" class="saved-orders_list"></div>
+                <div aria-live="polite" data-orders-status="true" class="text-size-small"> </div>
+              </div>
+            </div>
+            <div class="cart_table outline-solid-1">
+              <div class="cart_grid is-header">
+                <div class="cart_table-header">
+                  <p class="text-size-regular">Submitted orders</p>
+                </div>
+              </div>
+              <div class="cart_content">
+                <div class="text-size-small">Orders your company has sent us, and where each one is up to.</div>
+                <div data-orders-placed="true" class="saved-orders_list"></div>
+              </div>
+            </div>
+          </div>
+          <div class="w-embed w-script">
+            <div id="PawaCustomer" hidden="">{{ customer.id }}</div>
+            <div id="PawaCompanyId" hidden="">{{ customer.current_company.id }}</div>
+            <style>
+.order-row{border-top:1px solid rgba(0,0,0,.1);padding-top:1rem;display:flex;flex-direction:column;gap:.35rem}
+.order-row:first-child{border-top:0;padding-top:0}
+.order-row_head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
+.order-row_status{border:1px solid #000;padding:.2rem .5rem;font-size:12px;line-height:1rem;text-transform:uppercase;white-space:nowrap}
+.order-row_status.is-done{background:#000;color:#fff}
+.order-row_status.is-off{opacity:.5}
+.order-row_meta{font-size:.8rem;opacity:.7}
+.order-row_actions{display:flex;column-gap:1.5rem;flex-wrap:wrap}
+.order-row_actions a{font-size:.8rem;text-decoration:underline;cursor:pointer;color:inherit;padding:.25rem 0}
+.order-row_items{display:flex;flex-direction:column;gap:.5rem;font-size:.8rem;padding:.5rem 0}
+.order-row_items:empty{display:none}
+.order-row_items div{display:flex;justify-content:space-between;gap:1rem}
+.order-row_items span:last-child{white-space:nowrap}
+@media screen and (max-width:767px){.order-row_actions a{padding:.75rem 0}}
+</style>
+            <script>
+(function(){
+  function txt(id){ var el = document.getElementById(id); return el ? el.textContent.trim() : ''; }
+  var API = '/apps/saved-orders';
+  var MSG = 'pawa_order_msg';
+  var savedEl = document.querySelector('[data-orders-saved]');
+  var placedEl = document.querySelector('[data-orders-placed]');
+  var statusEl = document.querySelector('[data-orders-status]');
+  var busy = false;
+  var LABELS = {
+    awaiting: ['Awaiting approval', ''],
+    invoiced: ['Invoice sent', ''],
+    approved: ['Approved', 'is-done'],
+    part_dispatched: ['Part dispatched', 'is-done'],
+    dispatched: ['Dispatched', 'is-done'],
+    cancelled: ['Cancelled', 'is-off']
+  };
+  function el(tag, cls, text){ var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
+  function say(msg){ if (statusEl) { statusEl.textContent = msg; } }
+  function note(box, msg){ if (box) { box.textContent = ''; box.appendChild(el('div', 'order-row_meta', msg)); } }
+  function money(c, cur){ return (c / 100).toLocaleString('en-GB', {style:'currency', currency: cur || 'GBP'}); }
+  function fmtDate(t){ return new Date(t).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}); }
+  function units(n){ return n + (n === 1 ? ' unit' : ' units'); }
+  function post(url, data){ return fetch(url, {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify(data)}); }
+  function api(data){
+    data.companyId = txt('PawaCompanyId');
+    return post(API, data).then(function(r){ return r.json(); }).catch(function(){ return {ok: false, code: 'unavailable'}; });
+  }
+  function explain(code){
+    if (code === 'login_required') { return 'Please sign in again to see your orders.'; }
+    return 'Orders could not be reached. Please refresh the page to try again.';
+  }
+  function copy(text){
+    if (navigator.clipboard && window.isSecureContext) { return navigator.clipboard.writeText(text).catch(function(){ window.prompt('Copy this link', text); }); }
+    window.prompt('Copy this link', text);
+    return Promise.resolve();
+  }
+  function shareUrl(o){
+    var u = location.origin + '/cart?order=' + o.items.map(function(x){ return x[0] + ':' + x[1]; }).join(',') + '&name=' + encodeURIComponent(o.name);
+    if (o.po) { u += '&po=' + encodeURIComponent(o.po); }
+    return u;
+  }
+  function action(box, label, fn){
+    var a = el('a', '', label);
+    a.href = '#';
+    a.addEventListener('click', function(e){ e.preventDefault(); fn(a); });
+    box.appendChild(a);
+  }
+  function open(o){
+    if (busy) { return; }
+    if (!window.confirm('Open "' + o.name + '"? This replaces what is currently in your order.')) { return; }
+    busy = true;
+    say('Loading "' + o.name + '"...');
+    var failed = 0;
+    var lines = o.items.map(function(x){ return {id: x[0], quantity: x[1]}; });
+    post('/cart/clear.js', {}).then(function(){
+      return post('/cart/add.js', {items: lines}).then(function(r){
+        if (r.ok) { return; }
+        var chain = Promise.resolve();
+        lines.forEach(function(l){
+          chain = chain.then(function(){ return post('/cart/add.js', {items: [l]}).then(function(r2){ if (!r2.ok) { failed++; } }); });
+        });
+        return chain;
+      });
+    }).then(function(){
+      return post('/cart/update.js', {note: o.note || '', attributes: {'Order name': o.name, 'PO Number': o.po || ''}});
+    }).then(function(){
+      sessionStorage.setItem(MSG, failed ? ('Loaded "' + o.name + '", but ' + failed + ' line(s) could not be added. They may be sold out or no longer available.') : ('Loaded "' + o.name + '".'));
+      window.location.href = '/cart';
+    }).catch(function(){ busy = false; say('Something went wrong loading that order. Please try again.'); });
+  }
+  function remove(o){
+    if (!window.confirm('Delete the saved order "' + o.name + '"? This removes it for everyone at your company.')) { return; }
+    say('Deleting...');
+    api({action: 'delete', id: o.id}).then(function(res){
+      if (!res.ok) { say('That order could not be deleted. Please try again.'); return; }
+      renderSaved(res.orders);
+      say('Deleted "' + o.name + '".');
+    });
+  }
+  function renderSaved(list){
+    if (!savedEl) { return; }
+    if (!list.length) { note(savedEl, 'No saved orders yet. Name and save an order on the ORDER page and it will appear here.'); return; }
+    savedEl.textContent = '';
+    list.forEach(function(o){
+      var row = el('div', 'order-row');
+      row.appendChild(el('div', 'text-size-regular text-weight-bold', o.name));
+      row.appendChild(el('div', 'order-row_meta', units(o.units) + '  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '')));
+      row.appendChild(el('div', 'order-row_meta', 'Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
+      var acts = el('div', 'order-row_actions');
+      action(acts, 'Open and edit', function(){ open(o); });
+      action(acts, 'Copy share link', function(){ copy(shareUrl(o)).then(function(){ say('Share link for "' + o.name + '" copied.'); }); });
+      action(acts, 'Delete', function(){ remove(o); });
+      row.appendChild(acts);
+      savedEl.appendChild(row);
+    });
+  }
+  function toggleItems(o, box, link){
+    if (box.childNodes.length) { box.textContent = ''; link.textContent = 'View items'; return; }
+    if (link.getAttribute('data-loading')) { return; }
+    link.setAttribute('data-loading', '1');
+    link.textContent = 'Loading...';
+    api({action: 'items', id: o.id}).then(function(res){
+      link.removeAttribute('data-loading');
+      if (!res.ok) { link.textContent = 'View items'; say('Those items could not be loaded. Please try again.'); return; }
+      link.textContent = 'Hide items';
+      res.items.forEach(function(i){
+        var line = el('div');
+        line.appendChild(el('span', '', i.title + (i.size && i.size !== 'Default Title' ? ' - ' + i.size : '')));
+        line.appendChild(el('span', '', 'x ' + i.quantity));
+        box.appendChild(line);
+      });
+    });
+  }
+  function renderPlaced(list){
+    if (!placedEl) { return; }
+    if (!list.length) { note(placedEl, 'No orders submitted yet. Orders you submit for approval will appear here with their status.'); return; }
+    placedEl.textContent = '';
+    list.forEach(function(o){
+      var label = LABELS[o.status] || [o.status, ''];
+      var row = el('div', 'order-row');
+      var head = el('div', 'order-row_head');
+      head.appendChild(el('div', 'text-size-regular text-weight-bold', o.name ? o.name + ' (' + o.number + ')' : 'Order ' + o.number));
+      head.appendChild(el('div', ('order-row_status ' + label[1]).trim(), label[0]));
+      row.appendChild(head);
+      row.appendChild(el('div', 'order-row_meta', units(o.units) + '  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '')));
+      row.appendChild(el('div', 'order-row_meta', 'Submitted ' + fmtDate(o.placed)));
+      var acts = el('div', 'order-row_actions');
+      var items = el('div', 'order-row_items');
+      action(acts, 'View items', function(link){ toggleItems(o, items, link); });
+      row.appendChild(acts);
+      row.appendChild(items);
+      placedEl.appendChild(row);
+    });
+  }
+  if (!txt('PawaCustomer')) { note(savedEl, explain('login_required')); note(placedEl, explain('login_required')); return; }
+  note(savedEl, 'Loading...');
+  note(placedEl, 'Loading...');
+  api({action: 'list'}).then(function(res){ if (res.ok) { renderSaved(res.orders); } else { note(savedEl, explain(res.code)); } });
+  api({action: 'placed'}).then(function(res){
+    if (res.ok) { renderPlaced(res.placed); }
+    else { note(placedEl, res.code === 'placed_not_allowed' || res.code === 'bad_request' ? 'Order status is not switched on yet.' : explain(res.code)); }
+  });
+})();
+</script>
+          </div>
+        </div> {% schema %} {
+    "tag": "section",
+    "name": "Orders",
+    "class": "section_account",
+    "presets": [
+        {
+            "name": "Orders",
+            "category": "Liquify",
+            "blocks": []
+        }
+    ]
+} {% endschema %}

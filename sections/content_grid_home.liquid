@@ -149,6 +149,14 @@
 @media screen and (max-width: 767px) {
 {{ fold_css }}
 }
+/* Phones held upright: 4:5, cropped to fit */
+@media screen and (max-width: 767px) and (orientation: portrait) {
+  #shopify-section-{{ section.id }} .content-grid_item {
+    aspect-ratio: 4 / 5;
+    height: auto;
+    max-height: none;
+  }
+}
 {% endif %}
 </style>
           <script>

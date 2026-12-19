@@ -1,0 +1,12 @@
+{
+    "sections": {
+        "orders": {
+            "type": "orders"
+        }
+    },
+    "layout": "theme",
+    "wrapper": "main.main-wrapper",
+    "order": [
+        "orders"
+    ]
+}

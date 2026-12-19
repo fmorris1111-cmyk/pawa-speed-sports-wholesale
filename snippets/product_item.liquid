@@ -7,6 +7,12 @@
                       <a li-object:href="product.url" href="{{ product.url }}" class="product-item_text-link w-inline-block">
                         <div class="product-item_left">
                           <div li-object="product.title" class="product-name-link">{{ product.title }}</div>
+                          {% if product.selected_or_first_available_variant.sku != blank %}    <div li-if="product.selected_or_first_available_variant.sku != blank" class="trade-price_row">
+    
+                            <div class="text-size-regular is-label">Item code</div>
+                            <div li-object="product.selected_or_first_available_variant.sku | split: '-' | slice: 0, 2 | join: '-'" class="text-size-regular">{{ product.selected_or_first_available_variant.sku | split: '-' | slice: 0, 2 | join: '-' }}</div>
+                              </div>
+{% endif %}
                         </div>
                         <div class="product-item_price">
                           <div class="trade-price_row">
@@ -25,7 +31,7 @@
                         <script>
 document.addEventListener('DOMContentLoaded', function() {
   document.querySelectorAll('.product-item_image, .product-item_image-hover').forEach(function(img) {
-    img.setAttribute('sizes', '(max-width: 768px) 50vw, 25vw');
+    img.setAttribute('sizes', '(max-width: 767px) 100vw, (max-width: 991px) 50vw, 25vw');
   });
 });
 </script>
