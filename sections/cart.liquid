@@ -291,7 +291,7 @@
                           <a data-order-share="true" href="#" class="button is-outline">Copy share link</a>
                           <a data-order-email="true" href="#" class="button is-outline">Email order</a>
                         </div>
-                        <div data-order-status="true" class="text-size-small"> </div>
+                        <div data-order-status="true" class="text-size-small is-status"></div>
                       </div>
                     </div>
                   </div>
@@ -325,12 +325,14 @@
                           <div li-object="cart.total_discount | money">{{ cart.total_discount | money }}</div>
                             </div>
 {% endif %}
-                        {% if customer.current_location.metafields.custom.payment_terms != blank %}    <div li-if="customer.current_location.metafields.custom.payment_terms != blank" class="cart_details-wrapper">
-    
+                        <div class="cart_details-wrapper">
                           <div class="text-size-regular">PAYMENT TERMS</div>
-                          <div li-object="customer.current_location.metafields.custom.payment_terms">{{ customer.current_location.metafields.custom.payment_terms }}</div>
-                            </div>
-{% endif %}
+                          <div data-summary="Payment terms">Net 30</div>
+                        </div>
+                        <div class="cart_details-wrapper">
+                          <div class="text-size-regular">DEPOSIT</div>
+                          <div data-summary="Deposit">Not chosen</div>
+                        </div>
                       </div>
                       <div class="cart_action"><input type="submit" data-wait="Please wait..." class="button w-button" value="Submit for approval" name="checkout"></div>
                     </div>
@@ -351,15 +353,70 @@
                             <input id="CartPO" class="form_input w-input" type="text" name="attributes[PO Number]" value="{{ cart.attributes['PO Number'] | escape }}" placeholder="Your purchase order reference" required="">
                             <div id="CartPOError" class="text-size-small" style="display:none;color:#d00;margin-top:.5rem">Please enter a PO number before submitting your order.</div>
                           </div>
+                          <div class="form_field-wrapper">
+                            <label class="text-size-regular" for="CartTerms" style="margin-bottom:0">Payment terms *</label>
+                            <select id="CartTerms" class="form_input w-select" name="attributes[Payment terms]" data-attr="Payment terms" data-saved="{{ cart.attributes['Payment terms'] | escape }}" data-default="{{ customer.current_location.metafields.custom.payment_terms | escape }}" required="">
+                              <option value="">Choose payment terms</option>
+                              <option value="Payment on delivery">Payment on delivery</option>
+                              <option value="Net 30">Net 30</option>
+                              <option value="Net 45">Net 45</option>
+                            </select>
+                            <div class="text-size-small pawa-field-error" style="display:none;color:#d00;margin-top:.5rem">Please choose payment terms before submitting your order.</div>
+                          </div>
+                          <div class="form_field-wrapper">
+                            <label class="text-size-regular" for="CartDeposit" style="margin-bottom:0">Deposit *</label>
+                            <select id="CartDeposit" class="form_input w-select" name="attributes[Deposit]" data-attr="Deposit" data-saved="{{ cart.attributes['Deposit'] | escape }}" data-default="" required="">
+                              <option value="">Choose deposit</option>
+                              <option value="No deposit">No deposit</option>
+                              <option value="25% deposit">25% deposit</option>
+                              <option value="50% deposit">50% deposit</option>
+                            </select>
+                            <div class="text-size-small pawa-field-error" style="display:none;color:#d00;margin-top:.5rem">Please choose a deposit option before submitting your order.</div>
+                          </div>
                         </div>
+                        <style>
+select.form_input{-webkit-appearance:none;appearance:none;cursor:pointer;padding-right:2.5rem;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 1rem center;background-size:12px 8px}
+select.form_input:invalid{color:rgba(0,0,0,.45)}
+select.form_input option{color:#000}
+</style>
                         <script>
 (function(){
   var po = document.getElementById('CartPO');
   var err = document.getElementById('CartPOError');
   if (!po) return;
-  function save(){
-    return fetch('/cart/update.js', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({attributes:{'PO Number': po.value.trim()}})});
+  var picks = Array.prototype.slice.call(document.querySelectorAll('select[data-attr]'));
+  function has(sel, v){ return Array.prototype.some.call(sel.options, function(o){ return o.value && o.value.toLowerCase() === v.toLowerCase(); }); }
+  function match(sel, v){ var m = Array.prototype.filter.call(sel.options, function(o){ return o.value && o.value.toLowerCase() === v.toLowerCase(); })[0]; return m ? m.value : ''; }
+  function errOf(sel){ return sel.parentNode.querySelector('.pawa-field-error'); }
+  function summary(){
+    picks.forEach(function(sel){
+      document.querySelectorAll('[data-summary="' + sel.getAttribute('data-attr') + '"]').forEach(function(s){ s.textContent = sel.value || 'Not chosen'; });
+    });
   }
+  picks.forEach(function(sel){
+    var saved = (sel.getAttribute('data-saved') || '').trim();
+    var dflt = (sel.getAttribute('data-default') || '').trim();
+    sel.value = saved && has(sel, saved) ? match(sel, saved) : (dflt && has(sel, dflt) ? match(sel, dflt) : '');
+    sel.addEventListener('change', function(){
+      if (sel.value) { errOf(sel).style.display = 'none'; }
+      summary();
+      save();
+    });
+  });
+  summary();
+  window.PawaOrderFields = {
+    get: function(name){ var s = document.querySelector('select[data-attr="' + name + '"]'); return s ? s.value : ''; },
+    set: function(name, v){ var s = document.querySelector('select[data-attr="' + name + '"]'); if (s && v && has(s, v)) { s.value = match(s, v); summary(); } }
+  };
+  function attrs(){
+    var a = {'PO Number': po.value.trim()};
+    picks.forEach(function(sel){ a[sel.getAttribute('data-attr')] = sel.value; });
+    return a;
+  }
+  function save(){
+    return fetch('/cart/update.js', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({attributes: attrs()})});
+  }
+  if (picks.some(function(sel){ return sel.value !== (sel.getAttribute('data-saved') || '').trim(); })) { save(); }
   po.addEventListener('change', save);
   po.addEventListener('input', function(){ if (po.value.trim()) { err.style.display = 'none'; } });
   document.addEventListener('click', function(e){
@@ -367,10 +424,12 @@
     if (!t) return;
     e.preventDefault();
     e.stopPropagation();
-    if (!po.value.trim()) {
-      err.style.display = 'block';
-      po.focus();
-      po.scrollIntoView({behavior:'smooth', block:'center'});
+    var first = null;
+    if (!po.value.trim()) { err.style.display = 'block'; first = po; }
+    picks.forEach(function(sel){ if (!sel.value) { errOf(sel).style.display = 'block'; first = first || sel; } });
+    if (first) {
+      first.focus();
+      first.scrollIntoView({behavior:'smooth', block:'center'});
       return;
     }
     save().then(function(){ window.location.href = '/checkout'; });
@@ -409,16 +468,18 @@
                 <div class="cart_content">
                   <div data-saved-orders-hint="true" class="text-size-small">Saved orders are shared with your company. Anyone with a login at your company can open, change or delete them, on any device.</div>
                   <div data-saved-orders="true" class="saved-orders_list"></div>
-                  <div data-order-status="true" class="text-size-small"> </div>
-                  <div class="w-embed w-script">
-                    <div id="PawaCustomer" hidden="">{{ customer.id }}</div>
-                    <div id="PawaCustomerName" hidden="">{{ customer.name | escape }}</div>
-                    <div id="PawaCompany" hidden="">{{ customer.current_company.name | escape }}</div>
-                    <div id="PawaCompanyId" hidden="">{{ customer.current_company.id }}</div>
-                    <div id="PawaShop" hidden="">{{ shop.name | escape }}</div>
-                    <div id="PawaTerms" hidden="">{{ customer.current_location.metafields.custom.payment_terms | escape }}</div>
-                    <div id="PawaOrderNameSaved" hidden="">{{ cart.attributes['Order name'] | escape }}</div>
-                    <style>
+                  <div data-order-status="true" class="text-size-small is-status"></div>
+                </div>
+              </div>
+              <div class="w-embed w-script">
+                <div id="PawaCustomer" hidden="">{{ customer.id }}</div>
+                <div id="PawaCustomerName" hidden="">{{ customer.name | escape }}</div>
+                <div id="PawaCompany" hidden="">{{ customer.current_company.name | escape }}</div>
+                <div id="PawaCompanyId" hidden="">{{ customer.current_company.id }}</div>
+                <div id="PawaShop" hidden="">{{ shop.name | escape }}</div>
+                <div id="PawaTerms" hidden="">{{ customer.current_location.metafields.custom.payment_terms | escape }}</div>
+                <div id="PawaOrderNameSaved" hidden="">{{ cart.attributes['Order name'] | escape }}</div>
+                <style>
 .saved-order{border-top:1px solid rgba(0,0,0,.1);padding-top:.75rem;display:flex;flex-direction:column;gap:.35rem}
 .saved-order:first-child{border-top:0;padding-top:0}
 .saved-order_meta{font-size:.8rem;opacity:.7}
@@ -456,7 +517,7 @@
 #PawaPrintDoc .pd-summary .pd-total{font-size:12pt;font-weight:700;border-bottom:2px solid #111}
 #PawaPrintDoc .pd-note{margin-top:6mm;font-size:8.5pt;color:#555}
 </style>
-                    <script>
+                <script>
 (function(){
   function txt(id){ var el = document.getElementById(id); return el ? el.textContent.trim() : ''; }
   var KEY = 'pawa_saved_orders_' + (txt('PawaCustomer') || 'guest');
@@ -494,7 +555,7 @@
       chain = chain.then(function(){
         var taken = orders.some(function(x){ return x.name.toLowerCase() === o.name.toLowerCase(); });
         var name = taken ? o.name + ' (saved ' + fmtDate(o.saved) + ')' : o.name;
-        return api({action: 'save', order: {name: name, po: o.po, note: o.note, total: o.total, currency: o.currency, items: o.items}}).then(function(res){
+        return api({action: 'save', order: {name: name, po: o.po, terms: o.terms, deposit: o.deposit, note: o.note, total: o.total, currency: o.currency, items: o.items}}).then(function(res){
           if (!res.ok) { return; }
           orders = res.orders;
           storeLocal(loadLocal().filter(function(x){ return x.id !== o.id; }));
@@ -520,6 +581,9 @@
   }
   function status(msg){ document.querySelectorAll('[data-order-status]').forEach(function(s){ s.textContent = msg; }); }
   function poVal(){ var p = document.getElementById('CartPO'); return p ? p.value.trim() : ''; }
+  function field(n){ return window.PawaOrderFields ? window.PawaOrderFields.get(n) : ''; }
+  function termsVal(){ return field('Payment terms'); }
+  function depositVal(){ return field('Deposit'); }
   function noteVal(){ var n = document.getElementById('CartNote'); return n ? n.value : ''; }
   function orderName(){ return nameInput ? nameInput.value.trim() : ''; }
   function post(url, data){ return fetch(url, {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify(data)}); }
@@ -532,6 +596,8 @@
   function shareUrl(o){
     var u = location.origin + '/cart?order=' + o.items.map(function(x){ return x[0] + ':' + x[1]; }).join(',') + '&name=' + encodeURIComponent(o.name || 'Shared order');
     if (o.po) { u += '&po=' + encodeURIComponent(o.po); }
+    if (o.terms) { u += '&terms=' + encodeURIComponent(o.terms); }
+    if (o.deposit) { u += '&deposit=' + encodeURIComponent(o.deposit); }
     return u;
   }
   function copy(text){
@@ -547,7 +613,7 @@
     status('Saving...');
     ready.then(getCart).then(function(cart){
       if (!cart.items.length) { status('Your order is empty.'); return; }
-      var entry = { name: name, po: poVal(), note: noteVal(), total: cart.total_price, currency: cart.currency, items: itemsOf(cart) };
+      var entry = { name: name, po: poVal(), terms: termsVal(), deposit: depositVal(), note: noteVal(), total: cart.total_price, currency: cart.currency, items: itemsOf(cart) };
       var existing = orders.filter(function(o){ return o.name.toLowerCase() === name.toLowerCase(); })[0];
       return send(entry, existing);
     }).catch(function(){ status(explain('unavailable')); }).then(function(){ busy = false; });
@@ -599,7 +665,7 @@
         return chain;
       });
     }).then(function(){
-      return post('/cart/update.js', {note: o.note || '', attributes: {'Order name': o.name, 'PO Number': o.po || ''}});
+      return post('/cart/update.js', {note: o.note || '', attributes: {'Order name': o.name, 'PO Number': o.po || '', 'Payment terms': o.terms || '', 'Deposit': o.deposit || ''}});
     }).then(function(){
       sessionStorage.setItem(MSG, failed ? ('Loaded "' + o.name + '", but ' + failed + ' line(s) could not be added. They may be sold out or no longer available.') : ('Loaded "' + o.name + '".'));
       window.location.href = '/cart';
@@ -613,7 +679,7 @@
     list.forEach(function(o){
       var row = el('div', 'saved-order');
       row.appendChild(el('div', 'text-size-regular text-weight-bold', o.name));
-      row.appendChild(el('div', 'saved-order_meta', o.units + ' units  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '') + '  |  Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
+      row.appendChild(el('div', 'saved-order_meta', o.units + ' units  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '') + (o.terms ? '  |  ' + o.terms : '') + (o.deposit ? '  |  ' + o.deposit : '') + '  |  Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
       var acts = el('div', 'saved-order_actions');
       function act(label, fn){ var a = el('a', '', label); a.href = '#'; a.addEventListener('click', function(e){ e.preventDefault(); fn(); }); acts.appendChild(a); }
       act('Open and edit', function(){ if (window.confirm('Open "' + o.name + '"? This replaces what is currently in your order.')) { restore(o); } });
@@ -627,7 +693,7 @@
     status('Creating link...');
     getCart().then(function(cart){
       if (!cart.items.length) { status('Your order is empty.'); return; }
-      copy(shareUrl({name: orderName(), po: poVal(), items: itemsOf(cart)})).then(function(){ status('Share link copied. Colleagues with a stockist login can open it to load this order.'); });
+      copy(shareUrl({name: orderName(), po: poVal(), terms: termsVal(), deposit: depositVal(), items: itemsOf(cart)})).then(function(){ status('Share link copied. Colleagues with a stockist login can open it to load this order.'); });
     });
   }
   function emailCurrent(){
@@ -638,9 +704,11 @@
       var body = [txt('PawaShop') + ' - ' + name];
       if (txt('PawaCompany')) { body.push('Company: ' + txt('PawaCompany')); }
       if (poVal()) { body.push('PO: ' + poVal()); }
+      if (termsVal()) { body.push('Payment terms: ' + termsVal()); }
+      if (depositVal()) { body.push('Deposit: ' + depositVal()); }
       body.push('Units: ' + cart.item_count + '  |  Total: ' + money(cart.total_price, cart.currency), '');
       cart.items.forEach(function(i){ body.push(i.product_title + (i.variant_title ? ' - ' + i.variant_title : '') + ' x ' + i.quantity + (i.sku ? '  (' + itemCode(i.sku) + ')' : '')); });
-      body.push('', 'Open this order (stockist login needed):', shareUrl({name: name, po: poVal(), items: itemsOf(cart)}));
+      body.push('', 'Open this order (stockist login needed):', shareUrl({name: name, po: poVal(), terms: termsVal(), deposit: depositVal(), items: itemsOf(cart)}));
       var text = body.join('\n');
       if (text.length > 1800) { text = text.slice(0, 1800) + '\n...'; }
       window.location.href = 'mailto:?subject=' + encodeURIComponent(txt('PawaShop') + ' order: ' + name) + '&body=' + encodeURIComponent(text);
@@ -727,7 +795,8 @@
     srow('Units', String(cart.item_count));
     if (totalRrp) { srow('RRP value', money(totalRrp, cur)); }
     if (cart.total_discount) { srow('Discount', '-' + money(cart.total_discount, cur)); }
-    if (txt('PawaTerms')) { srow('Payment terms', txt('PawaTerms')); }
+    srow('Payment terms', termsVal() || 'Not chosen');
+    srow('Deposit', depositVal() || 'Not chosen');
     srow('Wholesale total', money(cart.total_price, cur), 'pd-total');
     doc.appendChild(sum);
     doc.appendChild(el('div', 'pd-note', 'Provisional and subject to approval by ' + txt('PawaShop') + '. This is not a confirmed order or an invoice.'));
@@ -772,7 +841,7 @@
     var sharedName = params.get('name') || 'Shared order';
     history.replaceState(null, '', '/cart');
     if (items.length && window.confirm('Load the shared order "' + sharedName + '"? This replaces what is currently in your order. Save your current order first if you want to keep it.')) {
-      restore({name: sharedName, po: params.get('po') || '', items: items});
+      restore({name: sharedName, po: params.get('po') || '', terms: params.get('terms') || '', deposit: params.get('deposit') || '', items: items});
     }
   }
   var msg = sessionStorage.getItem(MSG);
@@ -781,9 +850,9 @@
   var ready = start();
 })();
 </script>
-                  </div>
-                  <div class="w-embed">
-                    <style>
+              </div>
+              <div class="w-embed">
+                <style>
 @media screen and (max-width: 767px) {
   .order-tools_actions .button { font-size: 12px; padding-top: .9rem; padding-bottom: .9rem; }
   .cart_action .button { padding-top: 1rem; padding-bottom: 1rem; }
@@ -792,8 +861,6 @@
   .saved-order_actions a { padding: .75rem 0; }
 }
 </style>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
