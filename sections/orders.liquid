@@ -12,7 +12,7 @@
               <div class="cart_content">
                 <div class="text-size-small">Shared with everyone at your company. Nothing here has been submitted yet.</div>
                 <div data-orders-saved="true" class="saved-orders_list"></div>
-                <div aria-live="polite" data-orders-status="true" class="text-size-small"> </div>
+                <div aria-live="polite" data-orders-status="true" class="text-size-small is-status"></div>
               </div>
             </div>
             <div class="cart_table outline-solid-1">
@@ -86,6 +86,8 @@
   function shareUrl(o){
     var u = location.origin + '/cart?order=' + o.items.map(function(x){ return x[0] + ':' + x[1]; }).join(',') + '&name=' + encodeURIComponent(o.name);
     if (o.po) { u += '&po=' + encodeURIComponent(o.po); }
+    if (o.terms) { u += '&terms=' + encodeURIComponent(o.terms); }
+    if (o.deposit) { u += '&deposit=' + encodeURIComponent(o.deposit); }
     return u;
   }
   function action(box, label, fn){
@@ -111,7 +113,7 @@
         return chain;
       });
     }).then(function(){
-      return post('/cart/update.js', {note: o.note || '', attributes: {'Order name': o.name, 'PO Number': o.po || ''}});
+      return post('/cart/update.js', {note: o.note || '', attributes: {'Order name': o.name, 'PO Number': o.po || '', 'Payment terms': o.terms || '', 'Deposit': o.deposit || ''}});
     }).then(function(){
       sessionStorage.setItem(MSG, failed ? ('Loaded "' + o.name + '", but ' + failed + ' line(s) could not be added. They may be sold out or no longer available.') : ('Loaded "' + o.name + '".'));
       window.location.href = '/cart';
@@ -133,7 +135,7 @@
     list.forEach(function(o){
       var row = el('div', 'order-row');
       row.appendChild(el('div', 'text-size-regular text-weight-bold', o.name));
-      row.appendChild(el('div', 'order-row_meta', units(o.units) + '  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '')));
+      row.appendChild(el('div', 'order-row_meta', units(o.units) + '  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '') + (o.terms ? '  |  ' + o.terms : '') + (o.deposit ? '  |  ' + o.deposit : '')));
       row.appendChild(el('div', 'order-row_meta', 'Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
       var acts = el('div', 'order-row_actions');
       action(acts, 'Open and edit', function(){ open(o); });
