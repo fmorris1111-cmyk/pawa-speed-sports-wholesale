@@ -325,14 +325,6 @@
                           <div li-object="cart.total_discount | money">{{ cart.total_discount | money }}</div>
                             </div>
 {% endif %}
-                        <div class="cart_details-wrapper">
-                          <div class="text-size-regular">PAYMENT TERMS</div>
-                          <div data-summary="Payment terms">Net 30</div>
-                        </div>
-                        <div class="cart_details-wrapper">
-                          <div class="text-size-regular">DEPOSIT</div>
-                          <div data-summary="Deposit">Not chosen</div>
-                        </div>
                       </div>
                       <div class="cart_action"><input type="submit" data-wait="Please wait..." class="button w-button" value="Submit for approval" name="checkout"></div>
                     </div>
@@ -347,76 +339,23 @@
                     </div>
                     <div class="cart_content">
                       <div class="w-embed w-script">
-                        <div style="display:flex;flex-direction:column;gap:1.5rem">
-                          <div class="form_field-wrapper">
-                            <label class="text-size-regular" for="CartPO" style="margin-bottom:0">PO number *</label>
-                            <input id="CartPO" class="form_input w-input" type="text" name="attributes[PO Number]" value="{{ cart.attributes['PO Number'] | escape }}" placeholder="Your purchase order reference" required="">
-                            <div id="CartPOError" class="text-size-small" style="display:none;color:#d00;margin-top:.5rem">Please enter a PO number before submitting your order.</div>
-                          </div>
-                          <div class="form_field-wrapper">
-                            <label class="text-size-regular" for="CartTerms" style="margin-bottom:0">Payment terms *</label>
-                            <select id="CartTerms" class="form_input w-select" name="attributes[Payment terms]" data-attr="Payment terms" data-saved="{{ cart.attributes['Payment terms'] | escape }}" data-default="{{ customer.current_location.metafields.custom.payment_terms | escape }}" required="">
-                              <option value="">Choose payment terms</option>
-                              <option value="Payment on delivery">Payment on delivery</option>
-                              <option value="Net 30">Net 30</option>
-                              <option value="Net 45">Net 45</option>
-                            </select>
-                            <div class="text-size-small pawa-field-error" style="display:none;color:#d00;margin-top:.5rem">Please choose payment terms before submitting your order.</div>
-                          </div>
-                          <div class="form_field-wrapper">
-                            <label class="text-size-regular" for="CartDeposit" style="margin-bottom:0">Deposit *</label>
-                            <select id="CartDeposit" class="form_input w-select" name="attributes[Deposit]" data-attr="Deposit" data-saved="{{ cart.attributes['Deposit'] | escape }}" data-default="" required="">
-                              <option value="">Choose deposit</option>
-                              <option value="No deposit">No deposit</option>
-                              <option value="25% deposit">25% deposit</option>
-                              <option value="50% deposit">50% deposit</option>
-                            </select>
-                            <div class="text-size-small pawa-field-error" style="display:none;color:#d00;margin-top:.5rem">Please choose a deposit option before submitting your order.</div>
-                          </div>
+                        <div class="form_field-wrapper">
+                          <label class="text-size-regular" for="CartPO" style="margin-bottom:0">PO number *</label>
+                          <input id="CartPO" class="form_input w-input" type="text" name="attributes[PO Number]" value="{{ cart.attributes['PO Number'] | escape }}" data-old="{{ cart.attributes['Payment terms'] | escape }}{{ cart.attributes['Deposit'] | escape }}" placeholder="Your purchase order reference" required="">
+                          <div id="CartPOError" class="text-size-small" style="display:none;color:#d00;margin-top:.5rem">Please enter a PO number before submitting your order.</div>
                         </div>
-                        <style>
-select.form_input{-webkit-appearance:none;appearance:none;cursor:pointer;padding-right:2.5rem;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 1rem center;background-size:12px 8px}
-select.form_input:invalid{color:rgba(0,0,0,.45)}
-select.form_input option{color:#000}
-</style>
                         <script>
 (function(){
   var po = document.getElementById('CartPO');
   var err = document.getElementById('CartPOError');
   if (!po) return;
-  var picks = Array.prototype.slice.call(document.querySelectorAll('select[data-attr]'));
-  function has(sel, v){ return Array.prototype.some.call(sel.options, function(o){ return o.value && o.value.toLowerCase() === v.toLowerCase(); }); }
-  function match(sel, v){ var m = Array.prototype.filter.call(sel.options, function(o){ return o.value && o.value.toLowerCase() === v.toLowerCase(); })[0]; return m ? m.value : ''; }
-  function errOf(sel){ return sel.parentNode.querySelector('.pawa-field-error'); }
-  function summary(){
-    picks.forEach(function(sel){
-      document.querySelectorAll('[data-summary="' + sel.getAttribute('data-attr') + '"]').forEach(function(s){ s.textContent = sel.value || 'Not chosen'; });
-    });
-  }
-  picks.forEach(function(sel){
-    var saved = (sel.getAttribute('data-saved') || '').trim();
-    var dflt = (sel.getAttribute('data-default') || '').trim();
-    sel.value = saved && has(sel, saved) ? match(sel, saved) : (dflt && has(sel, dflt) ? match(sel, dflt) : '');
-    sel.addEventListener('change', function(){
-      if (sel.value) { errOf(sel).style.display = 'none'; }
-      summary();
-      save();
-    });
-  });
-  summary();
-  window.PawaOrderFields = {
-    get: function(name){ var s = document.querySelector('select[data-attr="' + name + '"]'); return s ? s.value : ''; },
-    set: function(name, v){ var s = document.querySelector('select[data-attr="' + name + '"]'); if (s && v && has(s, v)) { s.value = match(s, v); summary(); } }
-  };
-  function attrs(){
-    var a = {'PO Number': po.value.trim()};
-    picks.forEach(function(sel){ a[sel.getAttribute('data-attr')] = sel.value; });
-    return a;
-  }
   function save(){
-    return fetch('/cart/update.js', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({attributes: attrs()})});
+    var a = {'PO Number': po.value.trim()};
+    var extra = window.PawaOrderFields;
+    if (extra) { var more = extra.attrs(); Object.keys(more).forEach(function(k){ a[k] = more[k]; }); }
+    else if (po.getAttribute('data-old')) { a['Payment terms'] = ''; a['Deposit'] = ''; }
+    return fetch('/cart/update.js', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({attributes: a})});
   }
-  if (picks.some(function(sel){ return sel.value !== (sel.getAttribute('data-saved') || '').trim(); })) { save(); }
   po.addEventListener('change', save);
   po.addEventListener('input', function(){ if (po.value.trim()) { err.style.display = 'none'; } });
   document.addEventListener('click', function(e){
@@ -426,7 +365,7 @@ select.form_input option{color:#000}
     e.stopPropagation();
     var first = null;
     if (!po.value.trim()) { err.style.display = 'block'; first = po; }
-    picks.forEach(function(sel){ if (!sel.value) { errOf(sel).style.display = 'block'; first = first || sel; } });
+    if (window.PawaOrderFields) { var bad = window.PawaOrderFields.check(); first = first || bad; }
     if (first) {
       first.focus();
       first.scrollIntoView({behavior:'smooth', block:'center'});
@@ -679,7 +618,7 @@ select.form_input option{color:#000}
     list.forEach(function(o){
       var row = el('div', 'saved-order');
       row.appendChild(el('div', 'text-size-regular text-weight-bold', o.name));
-      row.appendChild(el('div', 'saved-order_meta', o.units + ' units  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '') + (o.terms ? '  |  ' + o.terms : '') + (o.deposit ? '  |  ' + o.deposit : '') + '  |  Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
+      row.appendChild(el('div', 'saved-order_meta', o.units + ' units  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '') + (window.PawaOrderFields && o.terms ? '  |  ' + o.terms : '') + (window.PawaOrderFields && o.deposit ? '  |  ' + o.deposit : '') + '  |  Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
       var acts = el('div', 'saved-order_actions');
       function act(label, fn){ var a = el('a', '', label); a.href = '#'; a.addEventListener('click', function(e){ e.preventDefault(); fn(); }); acts.appendChild(a); }
       act('Open and edit', function(){ if (window.confirm('Open "' + o.name + '"? This replaces what is currently in your order.')) { restore(o); } });
@@ -793,10 +732,12 @@ select.form_input option{color:#000}
     function srow(label, value, cls){ var r = el('div', cls || ''); r.appendChild(el('span', '', label)); r.appendChild(el('span', '', value)); sum.appendChild(r); }
     srow('Styles', String(order.length));
     srow('Units', String(cart.item_count));
+    if (window.PawaOrderFields) {
+      srow('Payment terms', termsVal() || 'Not chosen');
+      srow('Deposit', depositVal() || 'Not chosen');
+    }
     if (totalRrp) { srow('RRP value', money(totalRrp, cur)); }
     if (cart.total_discount) { srow('Discount', '-' + money(cart.total_discount, cur)); }
-    srow('Payment terms', termsVal() || 'Not chosen');
-    srow('Deposit', depositVal() || 'Not chosen');
     srow('Wholesale total', money(cart.total_price, cur), 'pd-total');
     doc.appendChild(sum);
     doc.appendChild(el('div', 'pd-note', 'Provisional and subject to approval by ' + txt('PawaShop') + '. This is not a confirmed order or an invoice.'));
