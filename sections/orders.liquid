@@ -30,6 +30,8 @@
           <div class="w-embed w-script">
             <div id="PawaCustomer" hidden="">{{ customer.id }}</div>
             <div id="PawaCompanyId" hidden="">{{ customer.current_company.id }}</div>
+            <div id="PawaLocation" hidden="">{{ customer.current_location.name | escape }}</div>
+            <div id="PawaLocationCount" hidden="">{{ customer.company_available_locations_count }}</div>
             <div id="PawaCompany" hidden="">{{ customer.current_company.name | escape }}</div>
             <div id="PawaShop" hidden="">{{ shop.name | escape }}</div>
             <style>
@@ -98,6 +100,12 @@
     cancelled: ['Cancelled', 'is-off']
   };
   function el(tag, cls, text){ var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
+  // Companies with more than one location see which one each saved order is for
+  function forLocation(o){ return Number(txt('PawaLocationCount')) > 1 ? (o.location ? 'For ' + o.location : 'No location set. Open and save it again to add one.') : ''; }
+  function openMsg(o){
+    var other = forLocation(o) && o.location && txt('PawaLocation') && o.location !== txt('PawaLocation');
+    return 'Open "' + o.name + '"? This replaces what is currently in your order.' + (other ? ' It was saved for ' + o.location + ', but you are ordering for ' + txt('PawaLocation') + '. Switch location first if that is not right.' : '');
+  }
   function say(msg){ if (statusEl) { statusEl.textContent = msg; } }
   function note(box, msg){ if (box) { box.textContent = ''; box.appendChild(el('div', 'order-row_meta', msg)); } }
   function money(c, cur){ return (c / 100).toLocaleString('en-GB', {style:'currency', currency: cur || 'GBP'}); }
@@ -132,7 +140,7 @@
   }
   function open(o){
     if (busy) { return; }
-    if (!window.confirm('Open "' + o.name + '"? This replaces what is currently in your order.')) { return; }
+    if (!window.confirm(openMsg(o))) { return; }
     busy = true;
     say('Loading "' + o.name + '"...');
     var failed = 0;
@@ -169,8 +177,9 @@
     list.forEach(function(o){
       var row = el('div', 'order-row');
       row.appendChild(el('div', 'text-size-regular text-weight-bold', o.name));
+      if (forLocation(o)) { row.appendChild(el('div', 'text-size-small', forLocation(o))); }
       row.appendChild(el('div', 'order-row_meta', units(o.units) + '  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '') + (o.terms ? '  |  ' + o.terms : '') + (o.deposit ? '  |  ' + o.deposit : '')));
-      row.appendChild(el('div', 'order-row_meta', (o.location ? 'For ' + o.location + '  |  ' : '') + 'Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
+      row.appendChild(el('div', 'order-row_meta', 'Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
       var acts = el('div', 'order-row_actions');
       action(acts, 'Open and edit', function(){ open(o); });
       action(acts, 'Copy share link', function(){ copy(shareUrl(o)).then(function(){ say('Share link for "' + o.name + '" copied.'); }); });

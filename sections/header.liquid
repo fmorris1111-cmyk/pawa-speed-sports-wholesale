@@ -66,52 +66,128 @@
 {% endif %}
             </div>
             <div class="nav_right">
-              {% if customer.current_location != blank %}    <div li-if="customer.current_location != blank" class="nav_switch">
+              <div x-data="{open: false}" class="nav_menu-search">
+                <div class="w-embed">
+                  <div class="nav_search-expand">
+                    <predictive-search>
+                      <form action="/search" method="get" class="nav_search-form">
+                        <input type="search" id="nav-search-input" name="q" placeholder="TYPE HERE" autocomplete="off" class="nav_search-input">
+                        <button type="button" onclick="window.closeNavSearch()" aria-label="Close" class="nav_search-close">
+                          <svg width="10" height="10" viewbox="0 0 15 15" fill="none">
+                            <path d="M1.848 14.178L.448 12.778l5.6-5.6-5.6-5.6L1.848.178l5.6 5.6 5.6-5.6 1.4 1.4-5.6 5.6 5.6 5.6-1.4 1.4-5.6-5.6-5.6 5.6z" fill="currentColor"></path>
+                          </svg>
+                        </button>
+                      </form>
+                      <div id="predictive-search" class="nav_predictive-results">
+                        <div li-section="predictive_search" class="predictive-search_wrap">
+                          {% if predictive_search.performed %}    <div li-if="predictive_search.performed">
     
-                <a data-switch-trigger="location" href="#" class="nav_link-item w-inline-block">
-                  <div li-object="customer.current_location.name" class="nav_switch-name">{{ customer.current_location.name }}</div>
+                            {% assign ps_count = predictive_search.resources.products.size %}
+                            {% if ps_count > 0 %}    <div li-if="ps_count > 0">
+    
+                              <p class="predictive-search_label">FIRST 10 RESULTS</p>
+                              <ul class="predictive-search_list w-list-unstyled">
+                                {% for product in predictive_search.resources.products %}
+                                {% unless product.tags contains 'gift-hidden' %}
+                                <li class="predictive-search_item">
+                                  <a href="{{ product.url }}" class="predictive-search_line-item w-inline-block">
+                                    <div class="predictive-search_img-wrap">
+                                      <img src="{{ product.featured_media | image_url: width: 150 }}" alt="{{ product.featured_image.alt }}" loading="lazy" class="predictive-search_img">
+                                    </div>
+                                    <div class="predictive-search_product-title text-size_small">{{ product.title }}</div>
+                                  </a>
+                                </li>
+                                {% endunless %}
+                                {% endfor %}
+                              </ul>
+                              <a href="/search?type=product&q={{ predictive_search.terms | url_encode }}" class="predictive-search_see-all w-inline-block">SEE ALL</a>
+                                </div>
+{% endif %}
+                            {% if ps_count == 0 %}    <div li-if="ps_count == 0">
+    
+                              <p class="predictive-search_empty">No results for “<span li-object="predictive_search.terms">{{ predictive_search.terms }}</span>”</p>
+                                </div>
+{% endif %}
+                              </div>
+{% endif %}
+                        </div>
+                      </div>
+                    </predictive-search>
+                  </div>
+                </div>
+                <a x-on:click="open = !open; $nextTick(() => document.getElementById('nav-search-input').focus())" href="#" class="nav_link-item w-inline-block">
+                  <div class="nav_link">SEARCH</div>
                 </a>
-                <a data-currency-only="true" data-switch-trigger="currency" href="#" class="nav_link-item w-inline-block">
-                  <div data-currency-label="true" class="nav_link">GBP</div>
-                </a>
-                <div class="nav_switch-drawer">
-                  <div data-switch-panel="location" class="nav_switch-panel">
-                    <div class="nav_switch-note">Order for another location</div>
-                    {% for location in customer.company_available_locations %}    <div li-for="location in customer.company_available_locations">
+              </div>
+              <div class="nav_menu-3">
+                {% if customer.current_location != blank %}    <div li-if="customer.current_location != blank" class="nav_switch">
+    
+                  <a data-switch-trigger="location" href="#" class="nav_link-item w-inline-block">
+                    <div li-object="customer.current_location.name" class="nav_switch-name">{{ customer.current_location.name }}</div>
+                  </a>
+                  <a data-currency-only="true" data-switch-trigger="currency" href="#" class="nav_link-item w-inline-block">
+                    <div data-currency-label="true" class="nav_link">GBP</div>
+                  </a>
+                  <div class="nav_switch-drawer">
+                    <div data-switch-panel="location" class="nav_switch-panel">
+                      <div data-loc-head="true" class="nav_switch-note">Which location are you ordering for?</div>
+                      {% for location in customer.company_available_locations %}    <div li-for="location in customer.company_available_locations">
                                     
-                      
-                            {% if location.id != customer.current_location.id %}    <div li-if="location.id != customer.current_location.id">
+                        
+                            {% if location.id == customer.current_location.id %}    <div li-if="location.id == customer.current_location.id">
     
-                        <a li-object:href="location.url_to_set_as_current" li-object="location.name" href="{{ location.url_to_set_as_current }}" class="nav_submenu-link">{{ location.name }}</a>
+                          <div data-loc-current="true" class="loc_row">
+                            <div>
+                              <div li-object="location.name" class="loc_name">{{ location.name }}</div>
+                              <div li-object="location.shipping_address.country" class="nav_switch-note">{{ location.shipping_address.country }}</div>
+                            </div>
+                            <div class="loc_current">✓ Current</div>
                           </div>
+                            </div>
 {% endif %}
                             
-                    
+                        
+                            {% if location.id != customer.current_location.id %}    <div li-if="location.id != customer.current_location.id">
+    
+                          <a li-object:href="location.url_to_set_as_current" href="{{ location.url_to_set_as_current }}" class="loc_row w-inline-block">
+                            <div>
+                              <div li-object="location.name" class="loc_name">{{ location.name }}</div>
+                              <div li-object="location.shipping_address.country" class="nav_switch-note">{{ location.shipping_address.country }}</div>
+                            </div>
+                            <div class="loc_action">Switch</div>
+                          </a>
+                            </div>
+{% endif %}
+                            
+                      
                         </div>
 {% endfor %}
-                  </div>
-                  <div data-switch-panel="currency" class="nav_switch-panel">
-                    <div class="nav_switch-note">Show prices in</div>
-                    <a data-currency="GBP" href="#" class="nav_submenu-link">GBP</a>
-                    <a data-currency="local" href="#" class="nav_submenu-link">USD</a>
-                    <div class="nav_switch-note">Converted prices are a guide. Orders are placed in GBP.</div>
-                  </div>
-                  <div class="w-embed w-script">
-                    <div id="PawaLocationId" hidden="">{{ customer.current_location.id }}</div>
-                    <div id="PawaLocationCountry" hidden="">{{ customer.current_location.shipping_address.country_code }}</div>
-                    <style>
+                    </div>
+                    <div data-switch-panel="currency" class="nav_switch-panel">
+                      <div class="nav_switch-note">Show prices in</div>
+                      <a data-currency="GBP" href="#" class="nav_submenu-link">GBP</a>
+                      <a data-currency="local" href="#" class="nav_submenu-link">USD</a>
+                      <div class="nav_switch-note">Converted prices are a guide. Orders are placed in GBP.</div>
+                    </div>
+                    <div class="w-embed w-script">
+                      <div id="PawaLocationId" hidden="">{{ customer.current_location.id }}</div>
+                      <div id="PawaLocationCountry" hidden="">{{ customer.current_location.shipping_address.country_code }}</div>
+                      <style>
 .nav_switch-panel a:hover { text-decoration: underline; }
 .nav_switch-panel { display: none; }
 .nav_switch-panel.is-showing { display: flex; }
-.nav_switch.is-open { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+.nav_menu-3.switch-is-open { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
 .nav_switch .is-static { cursor: default; background-color: transparent !important; }
 [data-currency].is-current { font-weight: 700; text-decoration: underline; }
 [data-currency-note] { display: none; }
-.nav_switch-panel > div:not(.nav_switch-note):not(:has(a)), .mobilenav_sublink-wrap:not(:has(a)) { display: none; }
+.nav_switch-panel > div:has([data-loc-current]) { order: -1; }
+.nav_switch-panel > [data-loc-head] { order: -2; }
+.nav_switch-panel > div { width: 100%; }
+.mobilenav_sublink-wrap:not(:has(a)) { display: none; }
 .mobilenav .nav_switch-name { max-width: none; }
 @media screen and (max-width: 1199px) { .nav_switch .nav_switch-name { max-width: 6rem; } }
 </style>
-                    <script>
+                      <script>
 (function () {
   function txt(id) { var el = document.getElementById(id); return el ? el.textContent.trim() : ''; }
   function each(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
@@ -208,6 +284,8 @@
     var pill = document.querySelector('.nav_switch');
     var drawer = document.querySelector('.nav_switch-drawer');
     if (!pill || !drawer) { return; }
+    // The button sits in the same pill as ACCOUNT and ORDER, and the tray takes that pill's full width
+    var host = pill.closest('.nav_menu-3') || pill;
     var timer = null;
     var triggers = pill.querySelectorAll('[data-switch-trigger]');
     drawer.style.visibility = 'hidden';
@@ -226,15 +304,16 @@
         if (match) { panel = p; }
       });
       if (!panel) { return; }
-      pill.classList.add('is-open');
+      document.dispatchEvent(new CustomEvent('pawa:tray', { detail: 'switch' }));
+      host.classList.add('switch-is-open');
       mark(t);
       drawer.style.visibility = 'visible';
       size(panel.offsetHeight);
     }
     function close() {
       clearTimeout(timer);
-      if (!pill.classList.contains('is-open')) { return; }
-      pill.classList.remove('is-open');
+      if (!host.classList.contains('switch-is-open')) { return; }
+      host.classList.remove('switch-is-open');
       mark(null);
       size(0, function () { drawer.style.visibility = 'hidden'; });
     }
@@ -256,6 +335,7 @@
     });
     drawer.addEventListener('mouseenter', function () { clearTimeout(timer); });
     drawer.addEventListener('mouseleave', later);
+    document.addEventListener('pawa:tray', function (e) { if (e.detail !== 'switch') { close(); } });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); } });
     document.addEventListener('click', function (e) { if (!e.target.closest('.nav_switch')) { close(); } });
   }
@@ -273,64 +353,10 @@
   });
 })();
 </script>
+                    </div>
                   </div>
-                </div>
-                  </div>
+                    </div>
 {% endif %}
-              <div x-data="{open: false}" class="nav_menu-search">
-                <div class="w-embed">
-                  <div class="nav_search-expand">
-                    <predictive-search>
-                      <form action="/search" method="get" class="nav_search-form">
-                        <input type="search" id="nav-search-input" name="q" placeholder="TYPE HERE" autocomplete="off" class="nav_search-input">
-                        <button type="button" onclick="window.closeNavSearch()" aria-label="Close" class="nav_search-close">
-                          <svg width="10" height="10" viewbox="0 0 15 15" fill="none">
-                            <path d="M1.848 14.178L.448 12.778l5.6-5.6-5.6-5.6L1.848.178l5.6 5.6 5.6-5.6 1.4 1.4-5.6 5.6 5.6 5.6-1.4 1.4-5.6-5.6-5.6 5.6z" fill="currentColor"></path>
-                          </svg>
-                        </button>
-                      </form>
-                      <div id="predictive-search" class="nav_predictive-results">
-                        <div li-section="predictive_search" class="predictive-search_wrap">
-                          {% if predictive_search.performed %}    <div li-if="predictive_search.performed">
-    
-                            {% assign ps_count = predictive_search.resources.products.size %}
-                            {% if ps_count > 0 %}    <div li-if="ps_count > 0">
-    
-                              <p class="predictive-search_label">FIRST 10 RESULTS</p>
-                              <ul class="predictive-search_list w-list-unstyled">
-                                {% for product in predictive_search.resources.products %}
-                                {% unless product.tags contains 'gift-hidden' %}
-                                <li class="predictive-search_item">
-                                  <a href="{{ product.url }}" class="predictive-search_line-item w-inline-block">
-                                    <div class="predictive-search_img-wrap">
-                                      <img src="{{ product.featured_media | image_url: width: 150 }}" alt="{{ product.featured_image.alt }}" loading="lazy" class="predictive-search_img">
-                                    </div>
-                                    <div class="predictive-search_product-title text-size_small">{{ product.title }}</div>
-                                  </a>
-                                </li>
-                                {% endunless %}
-                                {% endfor %}
-                              </ul>
-                              <a href="/search?type=product&q={{ predictive_search.terms | url_encode }}" class="predictive-search_see-all w-inline-block">SEE ALL</a>
-                                </div>
-{% endif %}
-                            {% if ps_count == 0 %}    <div li-if="ps_count == 0">
-    
-                              <p class="predictive-search_empty">No results for “<span li-object="predictive_search.terms">{{ predictive_search.terms }}</span>”</p>
-                                </div>
-{% endif %}
-                              </div>
-{% endif %}
-                        </div>
-                      </div>
-                    </predictive-search>
-                  </div>
-                </div>
-                <a x-on:click="open = !open; $nextTick(() => document.getElementById('nav-search-input').focus())" href="#" class="nav_link-item w-inline-block">
-                  <div class="nav_link">SEARCH</div>
-                </a>
-              </div>
-              <div class="nav_menu-3">
                 {% if customer==blank %}    <div li-if="customer==blank" class="nav_account-links">
     
                   <a li-object:href="routes.account_login_url" href="{{ routes.account_login_url }}" class="nav_link-item w-inline-block">
@@ -368,6 +394,8 @@ document.addEventListener('DOMContentLoaded', function () {
   function open() {
     clearTimeout(timer);
     if (window.mnavCloseCart) { window.mnavCloseCart(); }
+    // The location tray shares this pill, so only one is open at a time
+    document.dispatchEvent(new CustomEvent('pawa:tray', { detail: 'account' }));
     pill.classList.add('account-is-open');
     trigger.setAttribute('aria-expanded', 'true');
     gsap.killTweensOf(drawer);
@@ -387,6 +415,7 @@ document.addEventListener('DOMContentLoaded', function () {
   trigger.addEventListener('click', function (e) { e.preventDefault(); open(); });
   drawer.addEventListener('mouseenter', function () { clearTimeout(timer); });
   drawer.addEventListener('mouseleave', later);
+  document.addEventListener('pawa:tray', function (e) { if (e.detail !== 'account') { close(); } });
   if (cartToggle) { cartToggle.addEventListener('mouseenter', close); }
   new MutationObserver(function () {
     if (pill.classList.contains('cart-is-open') && pill.classList.contains('account-is-open')) { close(); }
@@ -522,6 +551,114 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
           </div>
         </div>
+        {% if customer.company_available_locations_count > 1 %}    <div li-if="customer.company_available_locations_count > 1">
+    
+          <div aria-label="Which location are you ordering for?" data-loc-picker="true" role="dialog" aria-modal="true" class="loc_picker">
+            <div class="loc_picker-card">
+              <div data-loc-head="true" class="loc_picker-head">
+                <div class="loc_picker-title">Which location are you ordering for?</div>
+                <div class="nav_switch-note">You can change this at any time from the menu or the ORDER page.</div>
+              </div>
+              {% for location in customer.company_available_locations %}    <div li-for="location in customer.company_available_locations">
+                                    
+                
+                            {% if location.id == customer.current_location.id %}    <div li-if="location.id == customer.current_location.id">
+    
+                  <a data-loc-keep="true" href="#" class="loc_row w-inline-block">
+                    <div>
+                      <div li-object="location.name" class="loc_name">{{ location.name }}</div>
+                      <div li-object="location.shipping_address.country" class="nav_switch-note">{{ location.shipping_address.country }}</div>
+                    </div>
+                    <div class="loc_current">✓ Keep this one</div>
+                  </a>
+                    </div>
+{% endif %}
+                            
+                
+                            {% if location.id != customer.current_location.id %}    <div li-if="location.id != customer.current_location.id">
+    
+                  <a li-object:href="location.url_to_set_as_current" href="{{ location.url_to_set_as_current }}" class="loc_row w-inline-block">
+                    <div>
+                      <div li-object="location.name" class="loc_name">{{ location.name }}</div>
+                      <div li-object="location.shipping_address.country" class="nav_switch-note">{{ location.shipping_address.country }}</div>
+                    </div>
+                    <div class="loc_action">Choose</div>
+                  </a>
+                    </div>
+{% endif %}
+                            
+              
+                        </div>
+{% endfor %}
+            </div>
+          </div>
+          <div class="w-embed w-script">
+            <div id="PawaPickerCustomer" hidden="">{{ customer.id }}</div>
+            <div id="PawaPickerLocation" hidden="">{{ customer.current_location.name | escape }}</div>
+            <style>
+.loc_picker.is-open { display: flex; }
+.loc_picker .loc_row:hover .loc_action, .nav_switch-panel .loc_row:hover .loc_action { text-decoration: none; }
+.loc_picker-card > div:has([data-loc-keep]) { order: -1; }
+.loc_picker-card > [data-loc-head] { order: -2; }
+input[name="checkout"] { white-space: normal; height: auto; }
+</style>
+            <script>
+document.addEventListener('DOMContentLoaded', function () {
+  function txt(id) { var el = document.getElementById(id); return el ? el.textContent.trim() : ''; }
+  // The chooser is only on the page for buyers with more than one location
+  var picker = document.querySelector('[data-loc-picker]');
+  if (!picker) { return; }
+  document.body.appendChild(picker);
+  var ASKED = 'pawa_loc_asked=' + txt('PawaPickerCustomer');
+  var back = null;
+  var scroll = '';
+  function links() { return Array.prototype.slice.call(picker.querySelectorAll('a')); }
+  function isOpen() { return picker.classList.contains('is-open'); }
+  // No expiry, so it is forgotten when the browser closes and asked again at the next visit
+  function remember() { document.cookie = ASKED + '; path=/; SameSite=Lax'; }
+  function open() {
+    if (isOpen()) { return; }
+    back = document.activeElement;
+    scroll = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    picker.classList.add('is-open');
+    var first = picker.querySelector('[data-loc-keep]') || links()[0];
+    if (first) { first.focus(); }
+  }
+  function close() {
+    if (!isOpen()) { return; }
+    remember();
+    picker.classList.remove('is-open');
+    document.body.style.overflow = scroll;
+    if (back && back.focus) { back.focus(); }
+  }
+  picker.addEventListener('click', function (e) {
+    var a = e.target.closest('a');
+    if (e.target === picker || (a && a.hasAttribute('data-loc-keep'))) { e.preventDefault(); close(); }
+    else if (a) { remember(); }
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-loc-change]')) { e.preventDefault(); open(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!isOpen()) { return; }
+    if (e.key === 'Escape') { close(); return; }
+    if (e.key !== 'Tab') { return; }
+    var all = links();
+    var at = all.indexOf(document.activeElement);
+    if (e.shiftKey && at < 1) { e.preventDefault(); all[all.length - 1].focus(); }
+    else if (!e.shiftKey && (at === -1 || at === all.length - 1)) { e.preventDefault(); all[0].focus(); }
+  });
+  // The ORDER page button names the location, as a last check before submitting
+  var submit = document.querySelector('input[name="checkout"]');
+  if (submit && txt('PawaPickerLocation')) { submit.value = 'Submit for ' + txt('PawaPickerLocation'); }
+  var inEditor = window.Shopify && window.Shopify.designMode;
+  if (!inEditor && document.cookie.split('; ').indexOf(ASKED) === -1) { open(); }
+});
+</script>
+          </div>
+            </div>
+{% endif %}
         {% if template.name == 'collection' or template.name == 'search' %}    <div li-if="template.name == 'collection' or template.name == 'search'" class="mfilter-trigger">
     
           <a href="#" class="mfilter-open nav_link-item w-inline-block">
