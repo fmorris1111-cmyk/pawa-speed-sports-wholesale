@@ -49,7 +49,7 @@
                     
                             {% if media.media_type == 'image' %}    <div li-if="media.media_type == 'image'" class="swiper-slide is-product-gallery">
     
-                      <div class="product-header_gallery-lightbox"><img li-object:src="media | image_url: width: 1000" li-object:alt="media.alt" alt="{{ media.alt }}" src="{{ media | image_url: width: 1000 }}" loading="eager" class="product-header_gallery-image"></div>
+                      <div class="product-header_gallery-lightbox"><img class="product-header_gallery-image" src="{{ media | image_url: width: 1000 }}" alt="{{ media.alt }}" data-zoom-src="{{ media | image_url: width: 3000 }}" li-object:src="media | image_url: width: 1000" loading="eager" li-object:alt="media.alt"></div>
                         </div>
 {% endif %}
                             
