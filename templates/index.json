@@ -61,9 +61,9 @@
       "name": "Featured products",
       "settings": {
         "text_heading": "Season 8",
-        "url_button_link": "",
+        "url_button_link": "shopify://collections/season-8",
         "text_button_text": "See All",
-        "collection_collection": "frontpage",
+        "collection_collection": "season-8",
         "collection_collection_limit": 99,
         "show_media": false,
         "media_w": 28,
