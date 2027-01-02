@@ -100,11 +100,13 @@
     cancelled: ['Cancelled', 'is-off']
   };
   function el(tag, cls, text){ var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
+  // The site's own pop-up (in the header). Falls back to the browser's if it is missing
+  function ask(o){ return window.PawaAsk ? window.PawaAsk(o) : Promise.resolve(window.confirm(o.title + (o.text ? '\n\n' + o.text : ''))); }
   // Companies with more than one location see which one each saved order is for
   function forLocation(o){ return Number(txt('PawaLocationCount')) > 1 ? (o.location ? 'For ' + o.location : 'No location set. Open and save it again to add one.') : ''; }
   function openMsg(o){
     var other = forLocation(o) && o.location && txt('PawaLocation') && o.location !== txt('PawaLocation');
-    return 'Open "' + o.name + '"? This replaces what is currently in your order.' + (other ? ' It was saved for ' + o.location + ', but you are ordering for ' + txt('PawaLocation') + '. Switch location first if that is not right.' : '');
+    return 'This replaces what is currently in your order.' + (other ? ' It was saved for ' + o.location + ', but you are ordering for ' + txt('PawaLocation') + '. Switch location first if that is not right.' : '');
   }
   function say(msg){ if (statusEl) { statusEl.textContent = msg; } }
   function note(box, msg){ if (box) { box.textContent = ''; box.appendChild(el('div', 'order-row_meta', msg)); } }
@@ -120,10 +122,14 @@
     if (code === 'login_required') { return 'Please sign in again to see your orders.'; }
     return 'Orders could not be reached. Please refresh the page to try again.';
   }
-  function copy(text){
-    if (navigator.clipboard && window.isSecureContext) { return navigator.clipboard.writeText(text).catch(function(){ window.prompt('Copy this link', text); }); }
+  function copyByHand(text){
+    if (window.PawaAsk) { return window.PawaAsk({title: 'Copy this link', text: 'Your browser blocked copying, so please copy it from here.', copy: text, yes: 'Done'}); }
     window.prompt('Copy this link', text);
     return Promise.resolve();
+  }
+  function copy(text){
+    if (navigator.clipboard && window.isSecureContext) { return navigator.clipboard.writeText(text).catch(function(){ return copyByHand(text); }); }
+    return copyByHand(text);
   }
   function shareUrl(o){
     var u = location.origin + '/cart?order=' + o.items.map(function(x){ return x[0] + ':' + x[1]; }).join(',') + '&name=' + encodeURIComponent(o.name);
@@ -140,7 +146,10 @@
   }
   function open(o){
     if (busy) { return; }
-    if (!window.confirm(openMsg(o))) { return; }
+    ask({title: 'Open "' + o.name + '"?', text: openMsg(o), yes: 'Open order'}).then(function(yes){ if (yes) { load(o); } });
+  }
+  function load(o){
+    if (busy) { return; }
     busy = true;
     say('Loading "' + o.name + '"...');
     var failed = 0;
@@ -162,7 +171,9 @@
     }).catch(function(){ busy = false; say('Something went wrong loading that order. Please try again.'); });
   }
   function remove(o){
-    if (!window.confirm('Delete the saved order "' + o.name + '"? This removes it for everyone at your company.')) { return; }
+    ask({title: 'Delete "' + o.name + '"?', text: 'This removes the saved order for everyone at your company.', yes: 'Delete order', careful: true}).then(function(yes){ if (yes) { erase(o); } });
+  }
+  function erase(o){
     say('Deleting...');
     api({action: 'delete', id: o.id}).then(function(res){
       if (!res.ok) { say('That order could not be deleted. Please try again.'); return; }

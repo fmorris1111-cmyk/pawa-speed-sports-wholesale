@@ -5830,6 +5830,15 @@ figcaption {
   display: flex;
 }
 
+.loc_row.is-current {
+  color: #fff;
+  background-color: #000;
+}
+
+.loc_row.is-current:hover, .loc_row.is-current:focus-visible, .loc_row.is-current[data-wf-focus-visible] {
+  background-color: #000;
+}
+
 .loc_name {
   font-family: Open Sans, sans-serif;
   font-size: 13px;
@@ -5898,6 +5907,33 @@ figcaption {
   font-size: 16px;
   font-weight: 500;
   line-height: 24px;
+}
+
+.ask_card {
+  grid-column-gap: .75rem;
+  grid-row-gap: .75rem;
+  background-color: #fff;
+  border-radius: 4px;
+  flex-direction: column;
+  width: 100%;
+  max-width: 28rem;
+  max-height: 85vh;
+  padding: 1.5rem;
+  display: flex;
+  overflow: auto;
+}
+
+.ask_text {
+  font-family: Open Sans, sans-serif;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.ask_actions {
+  grid-column-gap: .5rem;
+  grid-row-gap: .5rem;
+  margin-top: .5rem;
+  display: flex;
 }
 
 @media screen and (max-width: 991px) {
