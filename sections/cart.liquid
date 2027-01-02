@@ -308,7 +308,15 @@
                         {% if customer.current_location != blank %}    <div li-if="customer.current_location != blank" class="cart_details-wrapper">
     
                           <div class="text-size-regular">ORDERING FOR</div>
-                          <div li-object="customer.current_location.name">{{ customer.current_location.name }}</div>
+                          <div class="loc_value">
+                            <div li-object="customer.current_location.name">{{ customer.current_location.name }}</div>
+                            <div li-object="customer.current_location.shipping_address.country" class="nav_switch-note">{{ customer.current_location.shipping_address.country }}</div>
+                            {% if customer.company_available_locations_count > 1 %}    <div li-if="customer.company_available_locations_count > 1">
+    
+                              <a data-loc-change="true" href="#" class="loc_action">Change location</a>
+                                </div>
+{% endif %}
+                          </div>
                             </div>
 {% endif %}
                         <div class="cart_details-wrapper">
@@ -425,6 +433,7 @@
                 <div id="PawaCompany" hidden="">{{ customer.current_company.name | escape }}</div>
                 <div id="PawaCompanyId" hidden="">{{ customer.current_company.id }}</div>
                 <div id="PawaLocation" hidden="">{{ customer.current_location.name | escape }}</div>
+                <div id="PawaLocationCount" hidden="">{{ customer.company_available_locations_count }}</div>
                 <div id="PawaShop" hidden="">{{ shop.name | escape }}</div>
                 <div id="PawaTerms" hidden="">{{ customer.current_location.metafields.custom.payment_terms | escape }}</div>
                 <div id="PawaOrderNameSaved" hidden="">{{ cart.attributes['Order name'] | escape }}</div>
@@ -480,6 +489,12 @@
   var panel = document.querySelector('[data-saved-orders-panel]');
   if (nameInput) { nameInput.value = txt('PawaOrderNameSaved'); }
   function el(tag, cls, text){ var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
+  // Companies with more than one location see which one each saved order is for
+  function forLocation(o){ return Number(txt('PawaLocationCount')) > 1 ? (o.location ? 'For ' + o.location : 'No location set. Open and save it again to add one.') : ''; }
+  function openMsg(o){
+    var other = forLocation(o) && o.location && txt('PawaLocation') && o.location !== txt('PawaLocation');
+    return 'Open "' + o.name + '"? This replaces what is currently in your order.' + (other ? ' It was saved for ' + o.location + ', but you are ordering for ' + txt('PawaLocation') + '. Switch location first if that is not right.' : '');
+  }
   function loadLocal(){ try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
   function storeLocal(list){ localStorage.setItem(KEY, JSON.stringify(list)); }
   function explain(code){
@@ -628,10 +643,11 @@
     list.forEach(function(o){
       var row = el('div', 'saved-order');
       row.appendChild(el('div', 'text-size-regular text-weight-bold', o.name));
-      row.appendChild(el('div', 'saved-order_meta', o.units + ' units  |  ' + money(o.total, o.currency) + (o.location ? '  |  ' + o.location : '') + (o.po ? '  |  PO ' + o.po : '') + (window.PawaOrderFields && o.terms ? '  |  ' + o.terms : '') + (window.PawaOrderFields && o.deposit ? '  |  ' + o.deposit : '') + '  |  Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
+      if (forLocation(o)) { row.appendChild(el('div', 'text-size-small', forLocation(o))); }
+      row.appendChild(el('div', 'saved-order_meta', o.units + ' units  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '') + (window.PawaOrderFields && o.terms ? '  |  ' + o.terms : '') + (window.PawaOrderFields && o.deposit ? '  |  ' + o.deposit : '') + '  |  Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
       var acts = el('div', 'saved-order_actions');
       function act(label, fn){ var a = el('a', '', label); a.href = '#'; a.addEventListener('click', function(e){ e.preventDefault(); fn(); }); acts.appendChild(a); }
-      act('Open and edit', function(){ if (window.confirm('Open "' + o.name + '"? This replaces what is currently in your order.')) { restore(o); } });
+      act('Open and edit', function(){ if (window.confirm(openMsg(o))) { restore(o); } });
       act('Copy share link', function(){ copy(shareUrl(o)).then(function(){ status('Share link for "' + o.name + '" copied.'); }); });
       act('Delete', function(){ if (window.confirm('Delete the saved order "' + o.name + '"?')) { remove(o); } });
       row.appendChild(acts);
