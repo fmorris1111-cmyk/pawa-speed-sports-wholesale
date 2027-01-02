@@ -5821,11 +5821,11 @@ figcaption {
   grid-row-gap: 1rem;
   width: 100%;
   color: inherit;
-  border-top: 1px solid #0000001a;
+  background-color: #0000000d;
+  border-radius: 4px;
   justify-content: space-between;
   align-items: center;
-  padding-top: .5rem;
-  padding-bottom: .5rem;
+  padding: .5rem .75rem;
   text-decoration: none;
   display: flex;
 }
@@ -5872,19 +5872,23 @@ figcaption {
 }
 
 .loc_picker-card {
+  grid-column-gap: .25rem;
+  grid-row-gap: .25rem;
   background-color: #fff;
   border-radius: 4px;
   flex-direction: column;
   width: 100%;
   max-width: 28rem;
   max-height: 85vh;
-  padding: 1.5rem 1.5rem 1rem;
+  padding: 1.5rem .75rem .75rem;
   display: flex;
   overflow: auto;
 }
 
 .loc_picker-head {
   margin-bottom: 1rem;
+  padding-left: .75rem;
+  padding-right: .75rem;
 }
 
 .loc_picker-title {
