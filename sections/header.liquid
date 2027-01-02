@@ -66,6 +66,217 @@
 {% endif %}
             </div>
             <div class="nav_right">
+              {% if customer.current_location != blank %}    <div li-if="customer.current_location != blank" class="nav_switch">
+    
+                <a data-switch-trigger="location" href="#" class="nav_link-item w-inline-block">
+                  <div li-object="customer.current_location.name" class="nav_switch-name">{{ customer.current_location.name }}</div>
+                </a>
+                <a data-currency-only="true" data-switch-trigger="currency" href="#" class="nav_link-item w-inline-block">
+                  <div data-currency-label="true" class="nav_link">GBP</div>
+                </a>
+                <div class="nav_switch-drawer">
+                  <div data-switch-panel="location" class="nav_switch-panel">
+                    <div class="nav_switch-note">Order for another location</div>
+                    {% for location in customer.company_available_locations %}    <div li-for="location in customer.company_available_locations">
+                                    
+                      
+                            {% if location.id != customer.current_location.id %}    <div li-if="location.id != customer.current_location.id">
+    
+                        <a li-object:href="location.url_to_set_as_current" li-object="location.name" href="{{ location.url_to_set_as_current }}" class="nav_submenu-link">{{ location.name }}</a>
+                          </div>
+{% endif %}
+                            
+                    
+                        </div>
+{% endfor %}
+                  </div>
+                  <div data-switch-panel="currency" class="nav_switch-panel">
+                    <div class="nav_switch-note">Show prices in</div>
+                    <a data-currency="GBP" href="#" class="nav_submenu-link">GBP</a>
+                    <a data-currency="local" href="#" class="nav_submenu-link">USD</a>
+                    <div class="nav_switch-note">Converted prices are a guide. Orders are placed in GBP.</div>
+                  </div>
+                  <div class="w-embed w-script">
+                    <div id="PawaLocationId" hidden="">{{ customer.current_location.id }}</div>
+                    <div id="PawaLocationCountry" hidden="">{{ customer.current_location.shipping_address.country_code }}</div>
+                    <style>
+.nav_switch-panel a:hover { text-decoration: underline; }
+.nav_switch-panel { display: none; }
+.nav_switch-panel.is-showing { display: flex; }
+.nav_switch.is-open { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+.nav_switch .is-static { cursor: default; background-color: transparent !important; }
+[data-currency].is-current { font-weight: 700; text-decoration: underline; }
+[data-currency-note] { display: none; }
+.nav_switch-panel > div:not(.nav_switch-note):not(:has(a)), .mobilenav_sublink-wrap:not(:has(a)) { display: none; }
+.mobilenav .nav_switch-name { max-width: none; }
+@media screen and (max-width: 1199px) { .nav_switch .nav_switch-name { max-width: 6rem; } }
+</style>
+                    <script>
+(function () {
+  function txt(id) { var el = document.getElementById(id); return el ? el.textContent.trim() : ''; }
+  function each(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
+  // ---------- Second currency by country ----------
+  // US stores only (Fin, 2 Jan 2027). Every other store sees GBP and no currency choice.
+  // To add a country later, add its code and currency, for example SE: 'SEK'.
+  var MONEY = { US: 'USD' };
+  var local = MONEY[txt('PawaLocationCountry')] || '';
+  var KEY = 'pawa_currency_' + txt('PawaLocationId');
+  var RATE_KEY = 'pawa_rate_' + local;
+  // Prices only. Past orders, saved orders and PDFs always stay in GBP.
+  var PRICES = '[li-object^="product."][li-object$="| money"],[li-object^="g_"][li-object$="| money"],[li-object^="cart."][li-object$="| money"],[data-size-run-total]';
+  var GBP = /\u00a3\s?(\d[\d,]*(?:\.\d+)?)/g;
+  var rate = 0;
+  var failed = false;
+  var seen = new WeakMap();
+  var watcher = new MutationObserver(paint);
+  function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function write(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+  function show(amount) { return amount.toLocaleString('en-GB', { style: 'currency', currency: local, currencyDisplay: 'code' }); }
+  function convert(text) {
+    return rate ? text.replace(GBP, function (m, n) { return show(parseFloat(n.replace(/,/g, '')) * rate); }) : text;
+  }
+  // Remembers the GBP wording of each price, so it is always converted from GBP and never twice
+  function original(node) { var s = seen.get(node); return s && s.shown === node.data ? s.gbp : node.data; }
+  function paint() {
+    each(PRICES, function (el) {
+      var walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        var node = walk.currentNode;
+        var gbp = original(node);
+        var out = convert(gbp);
+        if (node.data !== out) { node.data = out; }
+        seen.set(node, { gbp: gbp, shown: out });
+      }
+    });
+    note();
+  }
+  function note() {
+    var sub = document.querySelector('[data-cart-subtotal]');
+    var total = '';
+    if (sub) { Array.prototype.forEach.call(sub.childNodes, function (n) { if (n.nodeType === 3) { total += original(n); } }); }
+    var words = '';
+    if (rate) { words = 'Prices in ' + local + ' are a guide, using today\'s exchange rate. Your order is placed in GBP' + (total.trim() ? ': ' + total.trim() : '') + '.'; }
+    else if (failed) { words = local + ' prices are not available right now, so prices are shown in GBP.'; }
+    each('[data-currency-note]', function (el) {
+      if (el.textContent !== words) { el.textContent = words; }
+      el.style.display = words ? 'block' : 'none';
+    });
+  }
+  function labels() {
+    each('[data-currency-label]', function (el) { el.textContent = rate ? local : 'GBP'; });
+    each('[data-currency]', function (el) {
+      var isLocal = el.getAttribute('data-currency') === 'local';
+      if (isLocal) { el.textContent = local; }
+      var on = isLocal === !!rate;
+      el.classList.toggle('is-current', on);
+      el.setAttribute('aria-current', on ? 'true' : 'false');
+    });
+    each('[data-currency-only]', function (el) { el.style.display = local ? '' : 'none'; });
+  }
+  function use(r) {
+    rate = r;
+    watcher.disconnect();
+    paint();
+    labels();
+    if (rate) { watcher.observe(document.body, { childList: true, subtree: true, characterData: true }); }
+  }
+  // Shopify's own exchange rates, refreshed daily
+  function getRate(done) {
+    var day = new Date().toISOString().slice(0, 10);
+    var kept = (read(RATE_KEY) || '').split('|');
+    if (kept[0] === day && parseFloat(kept[1]) > 0) { done(parseFloat(kept[1])); return; }
+    var s = document.createElement('script');
+    s.src = 'https://cdn.shopify.com/s/javascripts/currencies.js';
+    s.onload = function () {
+      var all = (window.Currency && window.Currency.rates) || {};
+      var r = all.GBP / all[local];
+      if (r > 0 && isFinite(r)) { write(RATE_KEY, day + '|' + r); done(r); } else { done(0); }
+    };
+    s.onerror = function () { done(0); };
+    document.head.appendChild(s);
+  }
+  var wanted = 'GBP';
+  function choose(which) {
+    wanted = which;
+    write(KEY, which);
+    failed = false;
+    if (which !== 'local' || !local) { use(0); return; }
+    getRate(function (r) { if (wanted !== 'local') { return; } failed = !r; use(r); });
+  }
+  // ---------- Header dropdown ----------
+  function dropdown() {
+    var pill = document.querySelector('.nav_switch');
+    var drawer = document.querySelector('.nav_switch-drawer');
+    if (!pill || !drawer) { return; }
+    var timer = null;
+    var triggers = pill.querySelectorAll('[data-switch-trigger]');
+    drawer.style.visibility = 'hidden';
+    function size(h, then) {
+      if (!window.gsap) { drawer.style.height = h + 'px'; if (then) { then(); } return; }
+      gsap.killTweensOf(drawer);
+      gsap.to(drawer, { height: h, duration: h ? 0.45 : 0.35, ease: h ? 'power2.out' : 'power2.inOut', onComplete: then });
+    }
+    function mark(on) { Array.prototype.forEach.call(triggers, function (t) { if (t.hasAttribute('aria-expanded')) { t.setAttribute('aria-expanded', t === on ? 'true' : 'false'); } }); }
+    function open(t) {
+      clearTimeout(timer);
+      var panel = null;
+      Array.prototype.forEach.call(drawer.querySelectorAll('[data-switch-panel]'), function (p) {
+        var match = p.getAttribute('data-switch-panel') === t.getAttribute('data-switch-trigger');
+        p.classList.toggle('is-showing', match);
+        if (match) { panel = p; }
+      });
+      if (!panel) { return; }
+      pill.classList.add('is-open');
+      mark(t);
+      drawer.style.visibility = 'visible';
+      size(panel.offsetHeight);
+    }
+    function close() {
+      clearTimeout(timer);
+      if (!pill.classList.contains('is-open')) { return; }
+      pill.classList.remove('is-open');
+      mark(null);
+      size(0, function () { drawer.style.visibility = 'hidden'; });
+    }
+    function later() { clearTimeout(timer); timer = setTimeout(close, 250); }
+    Array.prototype.forEach.call(triggers, function (t) {
+      var panel = drawer.querySelector('[data-switch-panel="' + t.getAttribute('data-switch-trigger') + '"]');
+      if (!panel || !panel.querySelector('a')) {
+        // Only one location, so there is nothing to switch to
+        t.classList.add('is-static');
+        t.removeAttribute('href');
+        t.addEventListener('mouseenter', close);
+        return;
+      }
+      t.setAttribute('aria-haspopup', 'true');
+      t.setAttribute('aria-expanded', 'false');
+      t.addEventListener('mouseenter', function () { open(t); });
+      t.addEventListener('mouseleave', later);
+      t.addEventListener('click', function (e) { e.preventDefault(); open(t); });
+    });
+    drawer.addEventListener('mouseenter', function () { clearTimeout(timer); });
+    drawer.addEventListener('mouseleave', later);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); } });
+    document.addEventListener('click', function (e) { if (!e.target.closest('.nav_switch')) { close(); } });
+  }
+  document.addEventListener('click', function (e) {
+    var c = e.target.closest('[data-currency]');
+    if (!c) { return; }
+    e.preventDefault();
+    choose(c.getAttribute('data-currency'));
+  });
+  labels();
+  document.addEventListener('DOMContentLoaded', function () {
+    dropdown();
+    labels();
+    if (local && read(KEY) === 'local') { choose('local'); }
+  });
+})();
+</script>
+                  </div>
+                </div>
+                  </div>
+{% endif %}
               <div x-data="{open: false}" class="nav_menu-search">
                 <div class="w-embed">
                   <div class="nav_search-expand">
@@ -246,6 +457,33 @@ document.addEventListener('DOMContentLoaded', function () {
     
                 <div class="mobilenav_sublink-wrap">
                   <a li-object:href="routes.account_login_url" href="{{ routes.account_login_url }}" class="mobilenav_sublink">Log in</a>
+                </div>
+                  </div>
+{% endif %}
+              {% if customer.current_location != blank %}    <div li-if="customer.current_location != blank" class="mobilenav_sublist">
+    
+                <div class="nav_switch-note">Ordering for</div>
+                <div li-object="customer.current_location.name" class="nav_switch-name">{{ customer.current_location.name }}</div>
+                {% for location in customer.company_available_locations %}    <div li-for="location in customer.company_available_locations" class="mobilenav_sublink-wrap">
+                                    
+                  
+                            {% if location.id != customer.current_location.id %}    <div li-if="location.id != customer.current_location.id">
+    
+                    <a li-object:href="location.url_to_set_as_current" li-object="location.name | prepend: 'Switch to '" href="{{ location.url_to_set_as_current }}" class="mobilenav_sublink">{{ location.name | prepend: 'Switch to ' }}</a>
+                      </div>
+{% endif %}
+                            
+                
+                        </div>
+{% endfor %}
+                <div data-currency-only="true" class="mobilenav_sublink-wrap">
+                  <div class="nav_switch-note">Show prices in (USD is a guide, orders are placed in GBP)</div>
+                  <div>
+                    <a data-currency="GBP" href="#" class="mobilenav_sublink">GBP</a>
+                  </div>
+                  <div>
+                    <a data-currency="local" href="#" class="mobilenav_sublink">USD</a>
+                  </div>
                 </div>
                   </div>
 {% endif %}
