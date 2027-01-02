@@ -305,6 +305,12 @@
                     </div>
                     <div class="cart_content">
                       <div class="cart_wrapper">
+                        {% if customer.current_location != blank %}    <div li-if="customer.current_location != blank" class="cart_details-wrapper">
+    
+                          <div class="text-size-regular">ORDERING FOR</div>
+                          <div li-object="customer.current_location.name">{{ customer.current_location.name }}</div>
+                            </div>
+{% endif %}
                         <div class="cart_details-wrapper">
                           <div class="text-size-regular">UNITS</div>
                           <div data-cart-count="true" li-object="cart.item_count">{{ cart.item_count }}</div>
@@ -317,6 +323,9 @@
                             <div data-cart-subtotal="true" li-object="cart.total_price | money">{{ cart.total_price | money }}</div>
                           </div>
                         </div>
+                        {% if customer.current_location != blank %}    <div li-if="customer.current_location != blank" data-currency-note="true" class="nav_switch-note">
+    US stores only, when viewing in USD: prices are a guide and the order is placed in GBP.    </div>
+{% endif %}
                         {% if cart.total_discounts > 0 %}    <div li-if="cart.total_discounts > 0" class="cart_details-wrapper">
     
                           <div class="text-size-regular">
@@ -415,6 +424,7 @@
                 <div id="PawaCustomerName" hidden="">{{ customer.name | escape }}</div>
                 <div id="PawaCompany" hidden="">{{ customer.current_company.name | escape }}</div>
                 <div id="PawaCompanyId" hidden="">{{ customer.current_company.id }}</div>
+                <div id="PawaLocation" hidden="">{{ customer.current_location.name | escape }}</div>
                 <div id="PawaShop" hidden="">{{ shop.name | escape }}</div>
                 <div id="PawaTerms" hidden="">{{ customer.current_location.metafields.custom.payment_terms | escape }}</div>
                 <div id="PawaOrderNameSaved" hidden="">{{ cart.attributes['Order name'] | escape }}</div>
@@ -494,7 +504,7 @@
       chain = chain.then(function(){
         var taken = orders.some(function(x){ return x.name.toLowerCase() === o.name.toLowerCase(); });
         var name = taken ? o.name + ' (saved ' + fmtDate(o.saved) + ')' : o.name;
-        return api({action: 'save', order: {name: name, po: o.po, terms: o.terms, deposit: o.deposit, note: o.note, total: o.total, currency: o.currency, items: o.items}}).then(function(res){
+        return api({action: 'save', order: {name: name, location: o.location, po: o.po, terms: o.terms, deposit: o.deposit, note: o.note, total: o.total, currency: o.currency, items: o.items}}).then(function(res){
           if (!res.ok) { return; }
           orders = res.orders;
           storeLocal(loadLocal().filter(function(x){ return x.id !== o.id; }));
@@ -552,7 +562,7 @@
     status('Saving...');
     ready.then(getCart).then(function(cart){
       if (!cart.items.length) { status('Your order is empty.'); return; }
-      var entry = { name: name, po: poVal(), terms: termsVal(), deposit: depositVal(), note: noteVal(), total: cart.total_price, currency: cart.currency, items: itemsOf(cart) };
+      var entry = { name: name, location: txt('PawaLocation'), po: poVal(), terms: termsVal(), deposit: depositVal(), note: noteVal(), total: cart.total_price, currency: cart.currency, items: itemsOf(cart) };
       var existing = orders.filter(function(o){ return o.name.toLowerCase() === name.toLowerCase(); })[0];
       return send(entry, existing);
     }).catch(function(){ status(explain('unavailable')); }).then(function(){ busy = false; });
@@ -618,7 +628,7 @@
     list.forEach(function(o){
       var row = el('div', 'saved-order');
       row.appendChild(el('div', 'text-size-regular text-weight-bold', o.name));
-      row.appendChild(el('div', 'saved-order_meta', o.units + ' units  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '') + (window.PawaOrderFields && o.terms ? '  |  ' + o.terms : '') + (window.PawaOrderFields && o.deposit ? '  |  ' + o.deposit : '') + '  |  Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
+      row.appendChild(el('div', 'saved-order_meta', o.units + ' units  |  ' + money(o.total, o.currency) + (o.location ? '  |  ' + o.location : '') + (o.po ? '  |  PO ' + o.po : '') + (window.PawaOrderFields && o.terms ? '  |  ' + o.terms : '') + (window.PawaOrderFields && o.deposit ? '  |  ' + o.deposit : '') + '  |  Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
       var acts = el('div', 'saved-order_actions');
       function act(label, fn){ var a = el('a', '', label); a.href = '#'; a.addEventListener('click', function(e){ e.preventDefault(); fn(); }); acts.appendChild(a); }
       act('Open and edit', function(){ if (window.confirm('Open "' + o.name + '"? This replaces what is currently in your order.')) { restore(o); } });
@@ -642,6 +652,7 @@
       var name = orderName() || 'Provisional order';
       var body = [txt('PawaShop') + ' - ' + name];
       if (txt('PawaCompany')) { body.push('Company: ' + txt('PawaCompany')); }
+      if (txt('PawaLocation')) { body.push('Location: ' + txt('PawaLocation')); }
       if (poVal()) { body.push('PO: ' + poVal()); }
       if (termsVal()) { body.push('Payment terms: ' + termsVal()); }
       if (depositVal()) { body.push('Deposit: ' + depositVal()); }
@@ -671,6 +682,7 @@
     var meta = el('div', 'pd-meta');
     meta.appendChild(el('div', 'pd-po', 'PO: ' + (poVal() || 'not set')));
     if (txt('PawaCompany')) { meta.appendChild(el('div', '', txt('PawaCompany'))); }
+    if (txt('PawaLocation') && txt('PawaLocation') !== txt('PawaCompany')) { meta.appendChild(el('div', '', 'For ' + txt('PawaLocation'))); }
     if (txt('PawaCustomerName')) { meta.appendChild(el('div', '', 'Prepared by ' + txt('PawaCustomerName'))); }
     meta.appendChild(el('div', '', new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'})));
     head.appendChild(meta);

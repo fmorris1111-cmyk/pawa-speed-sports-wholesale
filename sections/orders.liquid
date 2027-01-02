@@ -30,6 +30,8 @@
           <div class="w-embed w-script">
             <div id="PawaCustomer" hidden="">{{ customer.id }}</div>
             <div id="PawaCompanyId" hidden="">{{ customer.current_company.id }}</div>
+            <div id="PawaCompany" hidden="">{{ customer.current_company.name | escape }}</div>
+            <div id="PawaShop" hidden="">{{ shop.name | escape }}</div>
             <style>
 .order-row{border-top:1px solid rgba(0,0,0,.1);padding-top:1rem;display:flex;flex-direction:column;gap:.35rem}
 .order-row:first-child{border-top:0;padding-top:0}
@@ -45,6 +47,36 @@
 .order-row_items div{display:flex;justify-content:space-between;gap:1rem}
 .order-row_items span:last-child{white-space:nowrap}
 @media screen and (max-width:767px){.order-row_actions a{padding:.75rem 0}}
+#PawaPrintDoc{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body.pawa-printing > *:not(#PawaPrintDoc){display:none !important}
+  body.pawa-printing #PawaPrintDoc{display:block !important}
+  body.pawa-printing{background:#fff !important}
+}
+#PawaPrintDoc{font-size:10pt;color:#111;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#PawaPrintDoc .pd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10mm;padding-bottom:6mm;border-bottom:2px solid #111;margin-bottom:2mm}
+#PawaPrintDoc .pd-logo{height:16mm;width:auto;max-width:60mm;object-fit:contain}
+#PawaPrintDoc .pd-title{font-size:18pt;font-weight:700;text-transform:uppercase;letter-spacing:.02em;margin:3mm 0 0}
+#PawaPrintDoc .pd-meta{text-align:right;font-size:9.5pt}
+#PawaPrintDoc .pd-meta div{margin-bottom:1mm}
+#PawaPrintDoc .pd-po{font-size:13pt;font-weight:700;margin-bottom:2mm !important}
+#PawaPrintDoc .pd-item{display:grid;grid-template-columns:62mm 1fr;gap:8mm;padding:6mm 0;border-bottom:1px solid #ddd;break-inside:avoid;page-break-inside:avoid}
+#PawaPrintDoc .pd-img{width:62mm;height:78mm;object-fit:contain;background:#f4f4f4}
+#PawaPrintDoc .pd-name{font-size:13pt;font-weight:700;margin:0 0 1.5mm;text-transform:uppercase}
+#PawaPrintDoc .pd-code{font-size:9pt;color:#555;margin-bottom:3mm}
+#PawaPrintDoc .pd-prices{display:flex;gap:6mm;margin-bottom:4mm}
+#PawaPrintDoc .pd-prices span{color:#555;margin-right:1.5mm}
+#PawaPrintDoc table{border-collapse:collapse;width:100%;table-layout:fixed;margin-bottom:4mm}
+#PawaPrintDoc th,#PawaPrintDoc td{border:1px solid #bbb;padding:1.8mm 1mm;text-align:center;font-size:9.5pt}
+#PawaPrintDoc th{background:#111;color:#fff;font-weight:700}
+#PawaPrintDoc th.pd-rowlabel,#PawaPrintDoc td.pd-rowlabel{background:#f0f0f0;color:#111;text-align:left;padding-left:2mm;width:18mm;font-weight:700}
+#PawaPrintDoc td.pd-zero{color:#bbb}
+#PawaPrintDoc .pd-line{display:flex;justify-content:space-between;font-weight:700}
+#PawaPrintDoc .pd-summary{margin-top:8mm;margin-left:auto;width:85mm;break-inside:avoid;page-break-inside:avoid}
+#PawaPrintDoc .pd-summary div{display:flex;justify-content:space-between;padding:1.5mm 0;border-bottom:1px solid #ddd}
+#PawaPrintDoc .pd-summary .pd-total{font-size:12pt;font-weight:700;border-bottom:2px solid #111}
+#PawaPrintDoc .pd-note{margin-top:6mm;font-size:8.5pt;color:#555}
 </style>
             <script>
 (function(){
@@ -55,6 +87,8 @@
   var placedEl = document.querySelector('[data-orders-placed]');
   var statusEl = document.querySelector('[data-orders-status]');
   var busy = false;
+  // HIDDEN 2 Jan 2027: the View items drop down on submitted orders, replaced by Download PDF. Set to true to bring it back.
+  var SHOW_ITEMS = false;
   var LABELS = {
     awaiting: ['Awaiting approval', ''],
     invoiced: ['Invoice sent', ''],
@@ -136,7 +170,7 @@
       var row = el('div', 'order-row');
       row.appendChild(el('div', 'text-size-regular text-weight-bold', o.name));
       row.appendChild(el('div', 'order-row_meta', units(o.units) + '  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '') + (o.terms ? '  |  ' + o.terms : '') + (o.deposit ? '  |  ' + o.deposit : '')));
-      row.appendChild(el('div', 'order-row_meta', 'Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
+      row.appendChild(el('div', 'order-row_meta', (o.location ? 'For ' + o.location + '  |  ' : '') + 'Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
       var acts = el('div', 'order-row_actions');
       action(acts, 'Open and edit', function(){ open(o); });
       action(acts, 'Copy share link', function(){ copy(shareUrl(o)).then(function(){ say('Share link for "' + o.name + '" copied.'); }); });
@@ -162,6 +196,132 @@
       });
     });
   }
+  function itemCode(sku){ return sku ? sku.split('-').slice(0, 2).join('-') : ''; }
+  function imgUrl(u, w){ if (!u) { return ''; } if (u.indexOf('//') === 0) { u = 'https:' + u; } return u + (u.indexOf('?') > -1 ? '&' : '?') + 'width=' + w; }
+  function buildPdf(o, status, lines, products){
+    var cur = o.currency;
+    var doc = document.getElementById('PawaPrintDoc');
+    if (!doc) { doc = el('div'); doc.id = 'PawaPrintDoc'; document.body.appendChild(doc); }
+    doc.textContent = '';
+    var head = el('div', 'pd-head');
+    var left = el('div');
+    var navLogo = document.querySelector('.nav_logo');
+    var logoSrc = navLogo ? navLogo.currentSrc || navLogo.src : '';
+    if (logoSrc) { var lg = el('img', 'pd-logo'); lg.src = logoSrc; lg.alt = txt('PawaShop'); left.appendChild(lg); }
+    left.appendChild(el('div', 'pd-title', 'Order ' + o.number));
+    if (o.name) { left.appendChild(el('div', '', o.name)); }
+    head.appendChild(left);
+    var meta = el('div', 'pd-meta');
+    meta.appendChild(el('div', 'pd-po', 'PO: ' + (o.po || 'not given')));
+    if (txt('PawaCompany')) { meta.appendChild(el('div', '', txt('PawaCompany'))); }
+    if (o.location && o.location !== txt('PawaCompany')) { meta.appendChild(el('div', '', 'For ' + o.location)); }
+    meta.appendChild(el('div', '', 'Submitted ' + fmtDate(o.placed)));
+    meta.appendChild(el('div', '', 'Status: ' + status));
+    head.appendChild(meta);
+    doc.appendChild(head);
+    var order = [];
+    var groups = {};
+    lines.forEach(function(l){
+      var key = l.productId || l.title;
+      if (!groups[key]) { groups[key] = []; order.push(key); }
+      groups[key].push(l);
+    });
+    var totalRrp = 0;
+    var allRrp = true;
+    var goods = 0;
+    var count = 0;
+    order.forEach(function(key){
+      var group = groups[key];
+      var first = group[0];
+      var p = products[first.handle] || null;
+      var qtyBy = {};
+      var sum = 0;
+      var lineTotal = 0;
+      function idOf(l){ return l.variantId || l.size || 'one'; }
+      group.forEach(function(l){ var k = idOf(l); qtyBy[k] = (qtyBy[k] || 0) + l.quantity; sum += l.quantity; lineTotal += l.price * l.quantity; });
+      count += sum;
+      goods += lineTotal;
+      var sizes = (p ? p.variants : []).map(function(v){ return {id: v.id, title: v.public_title || v.title || ''}; });
+      // Sizes that were ordered but have since been taken off the product
+      group.forEach(function(l){ if (!sizes.some(function(s){ return s.id === idOf(l); })) { sizes.push({id: idOf(l), title: l.size}); } });
+      var rrpUnit = 0;
+      if (p) { p.variants.forEach(function(v){ if (v.compare_at_price) { rrpUnit = v.compare_at_price; } }); }
+      if (!rrpUnit) { allRrp = false; }
+      totalRrp += rrpUnit * sum;
+      var item = el('div', 'pd-item');
+      var src = imgUrl((p && p.featured_image) || first.image, 900);
+      if (src) { var img = el('img', 'pd-img'); img.src = src; img.alt = first.title; item.appendChild(img); }
+      else { item.appendChild(el('div', 'pd-img')); }
+      var info = el('div');
+      info.appendChild(el('div', 'pd-name', first.title));
+      if (first.sku) { info.appendChild(el('div', 'pd-code', 'Item code ' + itemCode(first.sku))); }
+      var prices = el('div', 'pd-prices');
+      var ws = el('div'); ws.appendChild(el('span', '', 'W/S')); ws.appendChild(document.createTextNode(money(first.price, cur))); prices.appendChild(ws);
+      if (rrpUnit) { var rrp = el('div'); rrp.appendChild(el('span', '', 'RRP')); rrp.appendChild(document.createTextNode(money(rrpUnit, cur))); prices.appendChild(rrp); }
+      info.appendChild(prices);
+      var table = el('table');
+      var r1 = el('tr');
+      r1.appendChild(el('th', 'pd-rowlabel', 'Size'));
+      var r2 = el('tr');
+      r2.appendChild(el('td', 'pd-rowlabel', 'Qty'));
+      sizes.forEach(function(s){
+        r1.appendChild(el('th', '', !s.title || s.title === 'Default Title' ? 'One size' : s.title));
+        var q = qtyBy[s.id] || 0;
+        r2.appendChild(el('td', q ? '' : 'pd-zero', q ? String(q) : '-'));
+      });
+      table.appendChild(r1);
+      table.appendChild(r2);
+      info.appendChild(table);
+      var line = el('div', 'pd-line');
+      line.appendChild(el('div', '', units(sum)));
+      line.appendChild(el('div', '', money(lineTotal, cur)));
+      info.appendChild(line);
+      item.appendChild(info);
+      doc.appendChild(item);
+    });
+    var box = el('div', 'pd-summary');
+    function srow(label, value, cls){ var r = el('div', cls || ''); r.appendChild(el('span', '', label)); r.appendChild(el('span', '', value)); box.appendChild(r); }
+    srow('PO number', o.po || 'not given');
+    srow('Styles', String(order.length));
+    srow('Units', String(count));
+    if (totalRrp && allRrp) { srow('RRP value', money(totalRrp, cur)); }
+    if (goods !== o.total) {
+      srow('Goods', money(goods, cur));
+      srow('Tax, shipping and adjustments', money(o.total - goods, cur));
+    }
+    srow('Order total', money(o.total, cur), 'pd-total');
+    doc.appendChild(box);
+    var open = o.status === 'awaiting' || o.status === 'invoiced';
+    doc.appendChild(el('div', 'pd-note', (open ? 'Subject to approval by ' + txt('PawaShop') + '. This is not a confirmed order or an invoice.' : 'This is a copy of your order, not an invoice.')));
+    var imgs = Array.prototype.slice.call(doc.querySelectorAll('img'));
+    return Promise.race([
+      Promise.all(imgs.map(function(i){ return i.complete ? Promise.resolve() : new Promise(function(r){ i.onload = r; i.onerror = r; }); })),
+      new Promise(function(r){ setTimeout(r, 6000); })
+    ]);
+  }
+  function pdf(o, status, box, link){
+    if (busy) { return; }
+    busy = true;
+    box.textContent = '';
+    link.textContent = 'Preparing PDF...';
+    api({action: 'items', id: o.id}).then(function(res){
+      if (!res.ok || !res.items.length || res.items[0].price == null) { throw new Error('items'); }
+      var handles = [];
+      res.items.forEach(function(i){ if (i.handle && handles.indexOf(i.handle) === -1) { handles.push(i.handle); } });
+      var products = {};
+      return Promise.all(handles.map(function(h){
+        return fetch('/products/' + h + '.js').then(function(r){ return r.ok ? r.json() : null; }).then(function(p){ if (p) { products[h] = p; } }).catch(function(){});
+      })).then(function(){ return buildPdf(o, status, res.items, products); });
+    }).then(function(){
+      var oldTitle = document.title;
+      document.title = 'Pawa order ' + o.number + (o.po ? ' - PO ' + o.po : '');
+      document.body.classList.add('pawa-printing');
+      var done = function(){ document.body.classList.remove('pawa-printing'); document.title = oldTitle; window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      window.print();
+    }).catch(function(){ box.appendChild(el('div', '', 'The PDF could not be prepared. Please try again.')); })
+      .then(function(){ busy = false; link.textContent = 'Download PDF'; });
+  }
   function renderPlaced(list){
     if (!placedEl) { return; }
     if (!list.length) { note(placedEl, 'No orders submitted yet. Orders you submit for approval will appear here with their status.'); return; }
@@ -173,11 +333,14 @@
       head.appendChild(el('div', 'text-size-regular text-weight-bold', o.name ? o.name + ' (' + o.number + ')' : 'Order ' + o.number));
       head.appendChild(el('div', ('order-row_status ' + label[1]).trim(), label[0]));
       row.appendChild(head);
-      row.appendChild(el('div', 'order-row_meta', units(o.units) + '  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '')));
+      row.appendChild(el('div', 'order-row_meta', units(o.units) + '  |  ' + money(o.total, o.currency)));
+      row.appendChild(el('div', 'order-row_meta', 'PO number: ' + (o.po || 'not given')));
+      if (o.location) { row.appendChild(el('div', 'order-row_meta', 'For ' + o.location)); }
       row.appendChild(el('div', 'order-row_meta', 'Submitted ' + fmtDate(o.placed)));
       var acts = el('div', 'order-row_actions');
       var items = el('div', 'order-row_items');
-      action(acts, 'View items', function(link){ toggleItems(o, items, link); });
+      action(acts, 'Download PDF', function(link){ pdf(o, label[0], items, link); });
+      if (SHOW_ITEMS) { action(acts, 'View items', function(link){ toggleItems(o, items, link); }); }
       row.appendChild(acts);
       row.appendChild(items);
       placedEl.appendChild(row);
