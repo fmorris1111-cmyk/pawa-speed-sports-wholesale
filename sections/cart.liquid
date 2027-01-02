@@ -489,11 +489,13 @@
   var panel = document.querySelector('[data-saved-orders-panel]');
   if (nameInput) { nameInput.value = txt('PawaOrderNameSaved'); }
   function el(tag, cls, text){ var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
+  // The site's own pop-up (in the header). Falls back to the browser's if it is missing
+  function ask(o){ return window.PawaAsk ? window.PawaAsk(o) : Promise.resolve(window.confirm(o.title + (o.text ? '\n\n' + o.text : ''))); }
   // Companies with more than one location see which one each saved order is for
   function forLocation(o){ return Number(txt('PawaLocationCount')) > 1 ? (o.location ? 'For ' + o.location : 'No location set. Open and save it again to add one.') : ''; }
   function openMsg(o){
     var other = forLocation(o) && o.location && txt('PawaLocation') && o.location !== txt('PawaLocation');
-    return 'Open "' + o.name + '"? This replaces what is currently in your order.' + (other ? ' It was saved for ' + o.location + ', but you are ordering for ' + txt('PawaLocation') + '. Switch location first if that is not right.' : '');
+    return 'This replaces what is currently in your order.' + (other ? ' It was saved for ' + o.location + ', but you are ordering for ' + txt('PawaLocation') + '. Switch location first if that is not right.' : '');
   }
   function loadLocal(){ try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
   function storeLocal(list){ localStorage.setItem(KEY, JSON.stringify(list)); }
@@ -564,10 +566,14 @@
     if (o.deposit) { u += '&deposit=' + encodeURIComponent(o.deposit); }
     return u;
   }
-  function copy(text){
-    if (navigator.clipboard && window.isSecureContext) { return navigator.clipboard.writeText(text).catch(function(){ window.prompt('Copy this link', text); }); }
+  function copyByHand(text){
+    if (window.PawaAsk) { return window.PawaAsk({title: 'Copy this link', text: 'Your browser blocked copying, so please copy it from here.', copy: text, yes: 'Done'}); }
     window.prompt('Copy this link', text);
     return Promise.resolve();
+  }
+  function copy(text){
+    if (navigator.clipboard && window.isSecureContext) { return navigator.clipboard.writeText(text).catch(function(){ return copyByHand(text); }); }
+    return copyByHand(text);
   }
   function save(){
     if (busy) { return; }
@@ -583,7 +589,13 @@
     }).catch(function(){ status(explain('unavailable')); }).then(function(){ busy = false; });
   }
   function send(entry, existing){
-    if (existing && !window.confirm('Update the saved order "' + existing.name + '" (last saved ' + fmtDate(existing.saved) + ') with what is in your order now?')) { status(''); return; }
+    if (!existing) { return put(entry); }
+    return ask({title: 'Update "' + existing.name + '"?', text: 'It was last saved ' + fmtDate(existing.saved) + '. This replaces it with what is in your order now.', yes: 'Update order'}).then(function(yes){
+      if (!yes) { status(''); return; }
+      return put(entry, existing);
+    });
+  }
+  function put(entry, existing){
     if (!onAccount) {
       entry.id = existing ? existing.id : String(Date.now());
       entry.saved = Date.now();
@@ -647,9 +659,9 @@
       row.appendChild(el('div', 'saved-order_meta', o.units + ' units  |  ' + money(o.total, o.currency) + (o.po ? '  |  PO ' + o.po : '') + (window.PawaOrderFields && o.terms ? '  |  ' + o.terms : '') + (window.PawaOrderFields && o.deposit ? '  |  ' + o.deposit : '') + '  |  Saved ' + fmtDate(o.saved) + (o.by ? ' by ' + o.by : '')));
       var acts = el('div', 'saved-order_actions');
       function act(label, fn){ var a = el('a', '', label); a.href = '#'; a.addEventListener('click', function(e){ e.preventDefault(); fn(); }); acts.appendChild(a); }
-      act('Open and edit', function(){ if (window.confirm(openMsg(o))) { restore(o); } });
+      act('Open and edit', function(){ ask({title: 'Open "' + o.name + '"?', text: openMsg(o), yes: 'Open order'}).then(function(yes){ if (yes) { restore(o); } }); });
       act('Copy share link', function(){ copy(shareUrl(o)).then(function(){ status('Share link for "' + o.name + '" copied.'); }); });
-      act('Delete', function(){ if (window.confirm('Delete the saved order "' + o.name + '"?')) { remove(o); } });
+      act('Delete', function(){ ask({title: 'Delete "' + o.name + '"?', text: 'This removes the saved order for everyone at your company.', yes: 'Delete order', careful: true}).then(function(yes){ if (yes) { remove(o); } }); });
       row.appendChild(acts);
       listEl.appendChild(row);
     });
@@ -809,8 +821,10 @@
     var items = params.get('order').split(',').map(function(p){ var a = p.split(':'); return [parseInt(a[0], 10), parseInt(a[1], 10)]; }).filter(function(x){ return x[0] > 0 && x[1] > 0; });
     var sharedName = params.get('name') || 'Shared order';
     history.replaceState(null, '', '/cart');
-    if (items.length && window.confirm('Load the shared order "' + sharedName + '"? This replaces what is currently in your order. Save your current order first if you want to keep it.')) {
-      restore({name: sharedName, po: params.get('po') || '', terms: params.get('terms') || '', deposit: params.get('deposit') || '', items: items});
+    if (items.length) {
+      ask({title: 'Open "' + sharedName + '"?', text: 'This order was shared with you. It replaces what is currently in your order, so save that first if you want to keep it.', yes: 'Open order'}).then(function(yes){
+        if (yes) { restore({name: sharedName, po: params.get('po') || '', terms: params.get('terms') || '', deposit: params.get('deposit') || '', items: items}); }
+      });
     }
   }
   var msg = sessionStorage.getItem(MSG);

@@ -135,7 +135,7 @@
                         
                             {% if location.id == customer.current_location.id %}    <div li-if="location.id == customer.current_location.id">
     
-                          <div data-loc-current="true" class="loc_row">
+                          <div data-loc-current="true" class="loc_row is-current">
                             <div>
                               <div li-object="location.name" class="loc_name">{{ location.name }}</div>
                               <div li-object="location.shipping_address.country" class="nav_switch-note">{{ location.shipping_address.country }}</div>
@@ -550,6 +550,95 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
           </div>
         </div>
+        <div>
+          <div aria-describedby="ask-text" data-ask="true" role="alertdialog" aria-modal="true" aria-labelledby="ask-title" class="loc_picker">
+            <div class="ask_card">
+              <div id="ask-title" data-ask-title="true" class="loc_picker-title">Switch to SNS Berlin?</div>
+              <div id="ask-text" data-ask-text="true" class="ask_text">Your order (24 units) will move with you. Prices and availability can be different for each location.</div>
+              <div class="ask_actions">
+                <a role="button" data-ask-no="true" href="#" class="button is-outline">Cancel</a>
+                <a role="button" data-ask-yes="true" href="#" class="button">Switch location</a>
+              </div>
+            </div>
+          </div>
+          <div class="w-embed w-script">
+            <style>
+[data-ask] { z-index: 10003; }
+[data-ask].is-open { display: flex; }
+[data-ask] .button { padding-left: .5rem; padding-right: .5rem; white-space: normal; }
+[data-ask-no][hidden] { display: none; }
+.ask_copy { width: 100%; padding: .5rem .75rem; border: 1px solid #111; border-radius: 4px; background: #fff; font-size: 13px; line-height: 20px; }
+</style>
+            <script>
+(function () {
+  // One pop-up for every question on the site. Use it from any script:
+  // PawaAsk({ title: 'Delete this?', text: 'More detail', yes: 'Delete', careful: true }).then(function (yes) { });
+  // Add copy: 'some text' to show a box to copy from instead of a question.
+  var box = document.querySelector('[data-ask]');
+  if (!box) { return; }
+  function part(name) { return box.querySelector('[data-ask-' + name + ']'); }
+  var answer = null;
+  var back = null;
+  var scroll = '';
+  var copyBox = null;
+  function close(yes) {
+    if (!answer) { return; }
+    var tell = answer;
+    answer = null;
+    box.classList.remove('is-open');
+    document.body.style.overflow = scroll;
+    if (copyBox) { copyBox.remove(); copyBox = null; }
+    if (back && back.focus) { back.focus(); }
+    tell(yes);
+  }
+  function stops() { return [copyBox, part('no'), part('yes')].filter(function (el) { return el && !el.hidden; }); }
+  window.PawaAsk = function (o) {
+    close(false);
+    if (box.parentNode !== document.body) { document.body.appendChild(box); }
+    part('title').textContent = o.title;
+    part('text').textContent = o.text || '';
+    part('text').style.display = o.text ? '' : 'none';
+    part('yes').textContent = o.yes || 'OK';
+    part('no').textContent = o.no || 'Cancel';
+    part('no').hidden = !!o.copy;
+    back = document.activeElement;
+    scroll = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    box.classList.add('is-open');
+    if (o.copy) {
+      copyBox = document.createElement('input');
+      copyBox.className = 'ask_copy';
+      copyBox.readOnly = true;
+      copyBox.value = o.copy;
+      copyBox.setAttribute('aria-label', o.title);
+      part('text').after(copyBox);
+      copyBox.focus();
+      copyBox.select();
+    } else { part(o.careful ? 'no' : 'yes').focus(); }
+    return new Promise(function (r) { answer = r; });
+  };
+  box.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (e.target.closest('a')) { e.preventDefault(); }
+    if (e.target.closest('[data-ask-yes]')) { close(true); }
+    else if (e.target === box || e.target.closest('[data-ask-no]')) { close(false); }
+  });
+  // Runs before other scripts, so the location pop-up underneath does not react to the same key
+  document.addEventListener('keydown', function (e) {
+    if (!answer) { return; }
+    e.stopImmediatePropagation();
+    if (e.key === 'Escape') { e.preventDefault(); close(false); return; }
+    var all = stops();
+    var at = all.indexOf(document.activeElement);
+    if (e.key === ' ' && at > -1 && all[at] !== copyBox) { e.preventDefault(); all[at].click(); return; }
+    if (e.key !== 'Tab') { return; }
+    e.preventDefault();
+    all[(at + (e.shiftKey ? all.length - 1 : 1) + (at === -1 && e.shiftKey ? 1 : 0)) % all.length].focus();
+  }, true);
+})();
+</script>
+          </div>
+        </div>
         {% if customer.company_available_locations_count > 1 %}    <div li-if="customer.company_available_locations_count > 1">
     
           <div aria-label="Which location are you ordering for?" data-loc-picker="true" role="dialog" aria-modal="true" class="loc_picker">
@@ -563,7 +652,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 
                             {% if location.id == customer.current_location.id %}    <div li-if="location.id == customer.current_location.id">
     
-                  <a data-loc-keep="true" href="#" class="loc_row w-inline-block">
+                  <a data-loc-keep="true" href="#" class="loc_row is-current w-inline-block">
                     <div>
                       <div li-object="location.name" class="loc_name">{{ location.name }}</div>
                       <div li-object="location.shipping_address.country" class="nav_switch-note">{{ location.shipping_address.country }}</div>
@@ -674,6 +763,9 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!bar) { bar = document.createElement('div'); bar.className = 'loc_notice'; bar.setAttribute('role', 'status'); bar.addEventListener('click', function () { bar.remove(); }); document.body.appendChild(bar); }
     bar.textContent = msg;
   }
+  function hush() { var bar = document.querySelector('.loc_notice'); if (bar) { bar.remove(); } }
+  // The site's own pop-up (in the header). Falls back to the browser's if it is missing
+  function ask(o) { hush(); return window.PawaAsk ? window.PawaAsk(o) : Promise.resolve(window.confirm(o.title + '\n\n' + o.text)); }
   function field(id, was) { var el = document.getElementById(id); return el ? el.value.trim() : was || ''; }
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-loc-switch]');
@@ -686,22 +778,23 @@ document.addEventListener('DOMContentLoaded', function () {
     // The ORDER page saves quantity changes shortly after they are typed
     new Promise(function (r) { setTimeout(r, document.getElementById('CartPO') ? 1000 : 0); }).then(getCart).then(function (cart) {
       if (!cart.items.length) { return true; }
-      if (!window.confirm('Switch to ' + name + '?\n\nYour order (' + units(cart.item_count) + ') will move with you. Prices and availability can be different for each location.')) { return false; }
-      var extra = cart.attributes || {};
-      extra['PO Number'] = field('CartPO', extra['PO Number']);
-      extra['Order name'] = field('OrderName', extra['Order name']);
-      sessionStorage.setItem(MOVE, JSON.stringify({
-        customer: txt('PawaPickerCustomer'), from: here, count: cart.item_count, note: field('CartNote', cart.note), attributes: extra,
-        items: cart.items.map(function (i) { return { id: i.variant_id, quantity: i.quantity, properties: i.properties || {} }; })
-      }));
-      return true;
+      return ask({ title: 'Switch to ' + name + '?', text: 'Your order (' + units(cart.item_count) + ') will move with you. Prices and availability can be different for each location.', yes: 'Switch location' }).then(function (yes) {
+        if (!yes) { return false; }
+        var extra = cart.attributes || {};
+        extra['PO Number'] = field('CartPO', extra['PO Number']);
+        extra['Order name'] = field('OrderName', extra['Order name']);
+        sessionStorage.setItem(MOVE, JSON.stringify({
+          customer: txt('PawaPickerCustomer'), from: here, count: cart.item_count, note: field('CartNote', cart.note), attributes: extra,
+          items: cart.items.map(function (i) { return { id: i.variant_id, quantity: i.quantity, properties: i.properties || {} }; })
+        }));
+        return true;
+      });
     }).catch(function () {
-      return window.confirm('Switch to ' + name + '?\n\nYour order could not be read just now, so it will not move with you. Save it first if you want to keep it.');
+      return ask({ title: 'Switch to ' + name + '?', text: 'Your order could not be read just now, so it will not move with you. Save it first if you want to keep it.', yes: 'Switch anyway', careful: true });
     }).then(function (go) {
       if (go) { say('Switching to ' + name + '...'); window.location.href = a.href; return; }
       switching = false;
-      var bar = document.querySelector('.loc_notice');
-      if (bar) { bar.remove(); }
+      hush();
     });
   });
   function list(items, key) { return items.map(function (i) { return i[key] + ':' + i.quantity; }).sort().join(); }
@@ -733,16 +826,20 @@ document.addEventListener('DOMContentLoaded', function () {
     say('Moving your order to ' + name + '...');
     getCart().then(function (cart) {
       if (cart.items.length && list(cart.items, 'variant_id') === list(move.items, 'id')) { finish('Your order is now for ' + name + '.'); return; }
-      if (cart.items.length && !window.confirm(name + ' already has an order started (' + units(cart.item_count) + ').\n\nReplace it with the order you brought over (' + units(move.count) + ')? Cancel keeps the one already there.')) {
+      if (!cart.items.length) { return replace(); }
+      return ask({ title: name + ' already has an order started', text: 'It has ' + units(cart.item_count) + '. Replace it with the order you brought over (' + units(move.count) + '), or keep the one already there?', yes: 'Replace it', no: 'Keep it', careful: true }).then(function (yes) {
+        if (yes) { return replace(); }
         finish('You are now ordering for ' + name + '. This is the order that was already started there.');
-        return;
-      }
+      });
+    }).catch(function () { switching = false; say('Your order could not be moved to ' + name + '. Refresh the page to try again.'); });
+    function replace() {
+      say('Moving your order to ' + name + '...');
       return post('/cart/clear.js', {}).then(must).then(function () { return addAll(move.items); }).then(function (lost) {
         return post('/cart/update.js', { note: move.note, attributes: move.attributes }).then(must).then(function () {
           finish(lost ? 'Your order is now for ' + name + ', but ' + units(lost) + ' could not be moved because they are not available there.' : 'Your order is now for ' + name + '. Please check the prices.');
         });
       });
-    }).catch(function () { switching = false; say('Your order could not be moved to ' + name + '. Refresh the page to try again.'); });
+    }
   }
   arrive();
   // The ORDER page button names the location, as a last check before submitting
